@@ -1,0 +1,4081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>校园编码特工局 · 第 14、15 课 编码的规则制订与验证优化</title>
+<style>
+:root {
+  --bg: #fbf8f1;
+  --dot: #e6dec8;
+  --panel: #ffffff;
+  --panel-alt: #f5efe2;
+  --line: #dfd5be;
+  --line-strong: #c8bba0;
+  --ink: #1d2b3a;
+  --ink-soft: #526375;
+  --ink-muted: #7a8a99;
+
+  /* 编码五段语义积木色 */
+  --c-bldg: #1e78d6;
+  --c-bldg-bg: #e8f3ff;
+  --c-bldg-edge: #14579e;
+
+  --c-floor: #1f9d6b;
+  --c-floor-bg: #e6f8f0;
+  --c-floor-edge: #15714c;
+
+  --c-dir: #e07819;
+  --c-dir-bg: #fff2e3;
+  --c-dir-edge: #ad590c;
+
+  --c-cat: #d94362;
+  --c-cat-bg: #fdebf0;
+  --c-cat-edge: #a32943;
+
+  --c-seq: #b97d06;
+  --c-seq-bg: #fff8df;
+  --c-seq-edge: #8a5b00;
+
+  /* 动作与反馈色 */
+  --sun: #ffb82e;
+  --sun-edge: #c98808;
+  --ok: #188659;
+  --ok-bg: #e5f7ee;
+  --ok-line: #9adbb9;
+  --bad: #cf3636;
+  --bad-bg: #feeded;
+  --bad-line: #f4b4b4;
+  --warn: #b86e00;
+  --warn-bg: #fff5df;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "SF Mono", "Cascadia Mono", "Consolas", "Menlo", ui-monospace, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+i, em, cite, dfn, address {
+  font-style: normal;
+}
+
+html {
+  font-size: 16px;
+  scroll-padding-top: 16px;
+}
+
+html.big-mode {
+  font-size: 18px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+button, input, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--c-bldg);
+  outline-offset: 2px;
+}
+
+.app-wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 16px 64px;
+}
+
+/* 顶部主横幅（融入工坊场景） */
+.top-shell {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 5px 0 var(--line);
+  padding: 14px 18px 14px;
+  margin-bottom: 12px;
+}
+
+.top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mascot-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: var(--c-seq-bg);
+  border: 2px solid #ecd38c;
+  box-shadow: 0 3px 0 #e2c26d;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  padding: 0;
+  transition: transform 0.18s var(--ease);
+}
+
+.mascot-avatar:active {
+  transform: translateY(2px);
+}
+
+.brand-text {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.6vw, 1.72rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lesson-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--c-bldg-bg);
+  color: var(--c-bldg);
+  border: 1.5px solid #bcd9f9;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.brand-sub {
+  margin: 3px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.tool-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--panel-alt);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.14s var(--ease), background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.tool-btn.active {
+  background: var(--c-bldg-bg);
+  border-color: #9dc8f7;
+  color: var(--c-bldg);
+  box-shadow: 0 3px 0 #b7d7fa;
+}
+
+.tool-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* 咔哒气泡提示条 */
+.kada-speech {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: #fffaf0;
+  border: 1.5px solid #edd9a3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+}
+
+.kada-speech-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.kada-tag {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--sun);
+  color: #241a04;
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex: none;
+}
+
+.loop-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+  flex-wrap: wrap;
+}
+
+.loop-mini span.nd {
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.loop-mini span.nd.cur {
+  background: var(--c-bldg);
+  color: #fff;
+  border-color: var(--c-bldg);
+}
+
+/* 六大闯关导航 + 集章册 */
+.nav-passport {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 5px 14px rgba(29, 43, 58, 0.07);
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.stage-nav {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.stage-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 13px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.14s var(--ease), background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+  white-space: nowrap;
+}
+
+.stage-tab .st-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.stage-tab.done {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok);
+  box-shadow: 0 3px 0 #bde7d0;
+}
+
+.stage-tab.done .st-num {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.stage-tab.on {
+  background: var(--c-bldg);
+  border-color: var(--c-bldg-edge);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--c-bldg-edge);
+}
+
+.stage-tab.on .st-num {
+  background: #fff;
+  border-color: #fff;
+  color: var(--c-bldg);
+}
+
+.stage-tab:active {
+  transform: translateY(2px);
+}
+
+.stamp-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1.5px dashed var(--line);
+  flex-wrap: wrap;
+}
+
+.stamp-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stamp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--line-strong);
+  background: var(--bg);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: transform 0.24s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.stamp-chip.earned {
+  border-style: solid;
+  border-color: var(--ok);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.stamp-progress {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.stamp-progress strong {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* 关卡舞台通用布局 */
+.stage-pane {
+  display: none;
+}
+
+.stage-pane.on {
+  display: block;
+  animation: paneEnter 0.24s var(--ease);
+}
+
+@keyframes paneEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.stage-head h2 {
+  margin: 0;
+  font-size: clamp(1.28rem, 2.4vw, 1.6rem);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.stage-head p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.96rem;
+  max-width: 44em;
+}
+
+.goal-badge {
+  padding: 6px 13px;
+  border-radius: 14px;
+  background: var(--c-seq-bg);
+  border: 2px solid #edd282;
+  color: #6d4b00;
+  font-size: 0.86rem;
+  font-weight: 600;
+  flex: none;
+}
+
+.card {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--line);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+
+.card-title {
+  margin: 0 0 10px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-step {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--c-bldg);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.grid-equal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* 按钮体系（实体积木触感） */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 22px;
+  border-radius: 14px;
+  border: 2px solid var(--sun-edge);
+  background: var(--sun);
+  color: #241a04;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--sun-edge);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease), background-color 0.15s var(--ease);
+  white-space: nowrap;
+}
+
+.btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--sun-edge);
+}
+
+.btn-primary:disabled {
+  background: #e9e3d5;
+  border-color: #cfc6b2;
+  color: #938a78;
+  box-shadow: 0 2px 0 #cfc6b2;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-blue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 18px;
+  border-radius: 14px;
+  border: 2px solid var(--c-bldg-edge);
+  background: var(--c-bldg);
+  color: #fff;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--c-bldg-edge);
+  transition: transform 0.12s var(--ease), box-shadow 0.12s var(--ease);
+  white-space: nowrap;
+}
+
+.btn-blue:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--c-bldg-edge);
+}
+
+.btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.12s var(--ease), background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.btn-soft.on {
+  background: var(--c-bldg-bg);
+  border-color: var(--c-bldg);
+  color: var(--c-bldg);
+  box-shadow: 0 3px 0 #b8d8fa;
+}
+
+.btn-soft:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* 提示框（无左侧竖线，采用全边框圆角胶囊盒 P-38） */
+.notice-box {
+  padding: 11px 15px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--panel-alt);
+  font-size: 0.94rem;
+}
+
+.notice-box.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: #105e3e;
+}
+
+.notice-box.bad {
+  background: var(--bad-bg);
+  border-color: var(--bad-line);
+  color: #9d2020;
+}
+
+.notice-box.info {
+  background: var(--c-bldg-bg);
+  border-color: #b7d7fa;
+  color: #134a86;
+}
+
+.stage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  box-shadow: 0 4px 0 var(--line);
+}
+
+/* ================= 第一关：四种编码试验台 ================= */
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mode-btn {
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  font-weight: 600;
+  font-size: 0.93rem;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.12s var(--ease), background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.mode-btn small {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.mode-btn.on {
+  background: var(--c-bldg-bg);
+  border-color: var(--c-bldg);
+  color: var(--c-bldg);
+  box-shadow: 0 3px 0 #aed2f8;
+}
+
+.mode-btn.on small {
+  color: var(--c-bldg);
+}
+
+.toy-stage {
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  min-height: 280px;
+}
+
+.toy-panel {
+  display: none;
+}
+
+.toy-panel.on {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.toy-panel.morse-full.on {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.morse-key-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.75fr 0.75fr;
+  gap: 8px;
+}
+
+.svg-showcase {
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  position: relative;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+/* 摩尔斯电报机专属样式 */
+.morse-console {
+  background: #233142;
+  color: rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
+  padding: 14px;
+  border: 2px solid #16202c;
+}
+
+.morse-screen {
+  background: #141e29;
+  border: 2px solid #384e66;
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.morse-dots {
+  font-family: var(--font-mono);
+  font-size: 1.55rem;
+  letter-spacing: 0.14em;
+  color: #ffd452;
+  font-weight: 600;
+}
+
+.morse-decoded {
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #1f3348;
+  color: #7ee2b8;
+  font-weight: 600;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.brass-key {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 14px;
+  border: 2px solid #a87005;
+  background: linear-gradient(180deg, #ffd768 0%, #f3a91e 100%);
+  color: #2a1c02;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #996504;
+  transition: transform 0.08s var(--ease), box-shadow 0.08s var(--ease);
+  user-select: none;
+}
+
+.brass-key.pressed, .brass-key:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #996504;
+}
+
+.morse-lamp {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #3d4f63;
+  border: 2px solid #59708a;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.morse-lamp.lit {
+  background: #ffd74a;
+  border-color: #fff2b2;
+  box-shadow: 0 0 12px rgba(255, 215, 74, 0.8);
+}
+
+.morse-ref {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.82rem;
+}
+
+.morse-ref-item {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  padding: 4px 8px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+/* 破译任务卡 */
+.quiz-stack {
+  display: grid;
+  gap: 10px;
+}
+
+.mini-q {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+}
+
+.mini-q.solved {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+}
+
+.opt-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.opt-btn {
+  padding: 6px 13px;
+  border-radius: 10px;
+  border: 2px solid var(--line-strong);
+  background: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), background-color 0.14s var(--ease), border-color 0.14s var(--ease);
+}
+
+.opt-btn.correct {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+
+.opt-btn.wrong {
+  background: var(--bad-bg);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* ================= 第二关：互动教室数据盘点 ================= */
+.chaos-demo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+
+.chaos-item {
+  background: var(--bg);
+  border: 2px dashed var(--bad-line);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: center;
+}
+
+.chaos-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 600;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  border: 1.5px solid var(--bad-line);
+  margin-bottom: 4px;
+}
+
+.room-svg-wrap {
+  background: #f4efe3;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 10px;
+  position: relative;
+}
+
+.room-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.room-zone {
+  cursor: pointer;
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.room-zone.scanned .zone-badge {
+  fill: #188659;
+}
+
+.inv-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-table th, .inv-table td {
+  padding: 9px 10px;
+  border-bottom: 1.5px solid var(--line);
+  text-align: left;
+}
+
+.inv-table th {
+  background: var(--panel-alt);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.inv-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.inv-locked {
+  color: var(--ink-muted);
+}
+
+.inv-ready {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* ================= 第三关：编码五段解剖仪 + 打标机 ================= */
+.code-anatomy {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 14px;
+}
+
+.seg-block {
+  min-width: 108px;
+  flex: 1 1 110px;
+  padding: 10px 10px 12px;
+  border-radius: 16px;
+  border: 2.5px solid transparent;
+  cursor: pointer;
+  text-align: center;
+  position: relative;
+  transition: transform 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.seg-block.selected::after {
+  content: "▼ 当前解读";
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.seg-block .seg-pos {
+  font-size: 0.76rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.seg-block .seg-digits {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 4px 0;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-block .seg-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.seg-block.bldg {
+  background: var(--c-bldg-bg);
+  border-color: var(--c-bldg);
+  color: var(--c-bldg-edge);
+  box-shadow: 0 4px 0 #b8d8fa;
+}
+
+.seg-block.floor {
+  background: var(--c-floor-bg);
+  border-color: var(--c-floor);
+  color: var(--c-floor-edge);
+  box-shadow: 0 4px 0 #b3ebd3;
+}
+
+.seg-block.dir {
+  background: var(--c-dir-bg);
+  border-color: var(--c-dir);
+  color: var(--c-dir-edge);
+  box-shadow: 0 4px 0 #f6cfa7;
+}
+
+.seg-block.cat {
+  background: var(--c-cat-bg);
+  border-color: var(--c-cat);
+  color: var(--c-cat-edge);
+  box-shadow: 0 4px 0 #f7bfd0;
+}
+
+.seg-block.seq {
+  background: var(--c-seq-bg);
+  border-color: var(--c-seq);
+  color: var(--c-seq-edge);
+  box-shadow: 0 4px 0 #f2dc96;
+}
+
+.seg-block.selected {
+  transform: translateY(-3px);
+}
+
+/* 咔哒打标机 */
+.order-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.order-card-btn {
+  padding: 9px 10px;
+  border-radius: 13px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.order-card-btn.on {
+  border-color: var(--c-bldg);
+  background: var(--c-bldg-bg);
+}
+
+.order-card-btn.printed {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.order-card-btn .oc-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.order-card-btn .oc-desc {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.labeler-machine {
+  background: #273649;
+  color: rgba(255, 255, 255, 0.92);
+  border-radius: 20px;
+  padding: 16px;
+  border: 2px solid #182330;
+  box-shadow: 0 5px 0 #182330;
+}
+
+.dial-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.dial-col {
+  background: #1b2735;
+  border: 1.5px solid #3c5169;
+  border-radius: 12px;
+  padding: 8px;
+  text-align: center;
+}
+
+.dial-col label {
+  display: block;
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 5px;
+}
+
+.dial-col select {
+  width: 100%;
+  padding: 6px 3px;
+  border-radius: 8px;
+  border: 1.5px solid #55708f;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.code-led-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.code-led-input {
+  flex: 1 1 200px;
+  background: #121b25;
+  border: 2px solid #4d6a88;
+  border-radius: 13px;
+  padding: 9px 14px;
+  color: #ffd754;
+  font-family: var(--font-mono);
+  font-size: 1.65rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.printed-sticker {
+  background: #fff;
+  color: var(--ink);
+  border: 2px dashed var(--line-strong);
+  border-radius: 14px;
+  padding: 12px 14px;
+  text-align: center;
+}
+
+.barcode-bars {
+  height: 28px;
+  margin: 6px auto 4px;
+  max-width: 210px;
+  background: repeating-linear-gradient(
+    90deg,
+    #1d2b3a 0px,
+    #1d2b3a 3px,
+    transparent 3px,
+    transparent 6px,
+    #1d2b3a 6px,
+    #1d2b3a 8px,
+    transparent 8px,
+    transparent 12px
+  );
+}
+
+/* ================= 第四关：极速解码王 & 场景派单 ================= */
+.dispatch-banner {
+  background: #223244;
+  color: rgba(255, 255, 255, 0.92);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.incoming-code {
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #ffd754;
+  letter-spacing: 0.08em;
+  padding: 4px 14px;
+  border-radius: 10px;
+  background: #131e2a;
+  border: 2px solid #45617e;
+}
+
+.suspect-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.item-target-btn {
+  padding: 12px;
+  border-radius: 15px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.12s var(--ease), border-color 0.14s var(--ease), background-color 0.14s var(--ease);
+}
+
+.item-target-btn.hit {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.item-target-btn.miss {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.compare-bars {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 90px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  height: 18px;
+  background: var(--panel-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.scene-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.scene-card {
+  padding: 13px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+}
+
+.scene-card.matched {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+/* ================= 第五关：编码小医生门诊 ================= */
+.patient-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.patient-btn {
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 3px 0 var(--line);
+}
+
+.patient-btn.on {
+  border-color: var(--c-cat);
+  background: var(--c-cat-bg);
+}
+
+.patient-btn.cured {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+
+.clinic-chart {
+  background: #fffdf8;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.bad-code-sample {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  border: 2px dashed var(--bad-line);
+  display: inline-block;
+  word-break: break-all;
+  margin: 6px 0;
+}
+
+.good-code-sample {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  border: 2px solid var(--ok);
+  display: inline-block;
+  letter-spacing: 0.08em;
+}
+
+/* ================= 第六关：小小编码设计师工坊 & 同桌互测 ================= */
+.domain-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rule-builder-rows {
+  display: grid;
+  gap: 9px;
+}
+
+.rule-row {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+}
+
+.rule-row-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.health-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.meter-pill {
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meter-pill.pass {
+  border-color: var(--ok-line);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.meter-pill.fail {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.meter-pill.warn {
+  border-color: #f0cf85;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.preview-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sample-tag-card {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+}
+
+.sample-tag-code {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--c-bldg-edge);
+  letter-spacing: 0.05em;
+}
+
+.peer-token-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--c-seq-bg);
+  border: 2px solid #ebd082;
+  margin: 10px 0;
+}
+
+.peer-token-code {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #5c3e00;
+}
+
+/* 生活编码放大镜 */
+.life-code-digits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.life-seg {
+  padding: 8px 13px;
+  border-radius: 12px;
+  border: 2px solid var(--line-strong);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.life-seg.on {
+  border-color: var(--c-bldg);
+  background: var(--c-bldg-bg);
+  color: var(--c-bldg-edge);
+}
+
+/* 模态弹层（板书闭环图 / 同桌互测 / 证书预览 / 重置确认） */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(20, 32, 46, 0.52);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 14px 36px rgba(20, 32, 46, 0.24);
+  padding: 20px 22px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.modal-head h3 {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 600;
+}
+
+/* 板书流程图 */
+.board-diagram {
+  background: #1f473e;
+  color: rgba(255, 255, 255, 0.92);
+  border: 6px solid #c3945b;
+  border-radius: 18px;
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.board-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 8px;
+}
+
+.board-node {
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.board-node.hi {
+  border-color: #ffd75e;
+  background: rgba(255, 215, 94, 0.2);
+  color: #ffd75e;
+}
+
+.board-loop-back {
+  display: inline-block;
+  margin: 4px auto 14px;
+  padding: 5px 18px;
+  border-radius: 999px;
+  border: 1.5px dashed #ffd75e;
+  color: #ffd75e;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* 轻量礼花粒子 */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 120;
+  overflow: hidden;
+}
+
+.confetti-bit {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  animation: confettiFall 1.1s ease-out forwards;
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(260px) rotate(260deg);
+    opacity: 0;
+  }
+}
+
+/* 悬停仅在精细指针设备触发 */
+@media (hover: hover) and (pointer: fine) {
+  .mascot-avatar:hover {
+    transform: translateY(-2px);
+  }
+  .stage-tab:hover:not(.on) {
+    border-color: var(--c-bldg);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #ffc44d;
+  }
+  .btn-soft:hover {
+    border-color: var(--c-bldg);
+  }
+  .item-target-btn:hover {
+    border-color: var(--c-bldg);
+  }
+}
+
+/* 响应式适配（1024 机房屏 & 平板/手机） */
+@media (max-width: 920px) {
+  .nav-passport {
+    position: static;
+  }
+  .stage-nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .grid-2, .grid-equal {
+    grid-template-columns: 1fr;
+  }
+  .order-tabs, .patient-tabs, .domain-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .app-wrap {
+    padding: 10px 10px 48px;
+  }
+  .top-shell, .card {
+    padding: 13px 12px;
+  }
+  .stage-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stage-tab {
+    font-size: 0.82rem;
+    padding: 6px 5px;
+  }
+  .mode-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .toy-panel.on {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .morse-key-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .morse-ref {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dial-grid, .order-tabs, .patient-tabs, .domain-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .suspect-grid, .scene-grid, .chaos-demo, .preview-cards, .health-meters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rule-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .btn-primary, .btn-blue {
+    white-space: normal;
+    text-align: center;
+  }
+  .bar-row {
+    grid-template-columns: 92px 1fr 76px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+<div class="app-wrap">
+  <!-- 顶部主横幅 -->
+  <header class="top-shell">
+    <div class="top-row">
+      <div class="brand-box">
+        <button class="mascot-avatar" id="mascotBtn" type="button" aria-label="点击编码小管家咔哒听提示">
+          <svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
+            <line x1="32" y1="5" x2="32" y2="14" stroke="#1d2b3a" stroke-width="3" stroke-linecap="round"/>
+            <circle id="kadaAntenna" cx="32" cy="5" r="4" fill="#188659"/>
+            <rect x="11" y="14" width="42" height="36" rx="13" fill="#1e78d6" stroke="#1d2b3a" stroke-width="2.5"/>
+            <rect x="16" y="20" width="32" height="22" rx="8" fill="#fbf8f1"/>
+            <circle cx="25" cy="30" r="3.6" fill="#1d2b3a"/>
+            <circle cx="39" cy="30" r="3.6" fill="#1d2b3a"/>
+            <circle cx="26.2" cy="28.8" r="1.2" fill="#fff"/>
+            <circle cx="40.2" cy="28.8" r="1.2" fill="#fff"/>
+            <path id="kadaMouth" d="M26 36 Q32 41 38 36" fill="none" stroke="#d94362" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="6" y="25" width="5" height="13" rx="2.5" fill="#ffb82e" stroke="#1d2b3a" stroke-width="2"/>
+            <rect x="53" y="25" width="5" height="13" rx="2.5" fill="#ffb82e" stroke="#1d2b3a" stroke-width="2"/>
+            <rect x="21" y="50" width="22" height="7" rx="3" fill="#ffb82e" stroke="#1d2b3a" stroke-width="2"/>
+          </svg>
+        </button>
+        <div class="brand-text">
+          <h1>
+            校园编码特工局
+            <span class="lesson-pill">浙教版四年级上 · 第 14、15 课整合</span>
+          </h1>
+          <p class="brand-sub">编码的规则制订与验证优化 —— 先准备数据、定好规则，再传递验证、持续优化</p>
+        </div>
+      </div>
+
+      <div class="tool-bar">
+        <button class="tool-btn active" id="btnSound" type="button" aria-pressed="true">🔊 音效：开</button>
+        <button class="tool-btn" id="btnBoard" type="button">📋 板书闭环图</button>
+        <button class="tool-btn" id="btnBigFont" type="button" aria-pressed="false">🔍 投屏大字</button>
+        <button class="tool-btn" id="btnResetAll" type="button">🔄 新班级重置</button>
+      </div>
+    </div>
+
+    <div class="kada-speech">
+      <div class="kada-speech-main">
+        <span class="kada-tag">小管家咔哒</span>
+        <span id="kadaTipText">欢迎来到机房特工局！点上方任意一关都能直接玩，集齐 6 枚印章就能拿下首席编码工程师证书。</span>
+      </div>
+      <div class="loop-mini" id="loopMiniBar" aria-label="编码全流程指示">
+        <span class="nd cur" data-loop="1">认识编码</span><span>→</span>
+        <span class="nd" data-loop="2">准备数据</span><span>→</span>
+        <span class="nd" data-loop="3">制订规则</span><span>→</span>
+        <span class="nd" data-loop="4">传递验证</span><span>→</span>
+        <span class="nd" data-loop="5">优化改进</span><span>→</span>
+        <span class="nd" data-loop="6">小组互测</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 置顶六关导航 + 印章收集栏 -->
+  <div class="nav-passport">
+    <nav class="stage-nav" id="stageNav" aria-label="课堂闯关导航"></nav>
+    <div class="stamp-strip">
+      <div class="stamp-list" id="stampList"></div>
+      <div class="stamp-progress" id="stampCounter">已集印章：<strong>0 / 6</strong> 枚</div>
+    </div>
+  </div>
+
+  <!-- ==================== 第一关：信号特工台（生活中的编码） ==================== -->
+  <section class="stage-pane on" id="pane-1" aria-labelledby="title-1">
+    <div class="stage-head">
+      <div>
+        <h2 id="title-1">第一关 · 信号特工台：生活里的四种编码</h2>
+        <p>同一个信息，可以用手势、旗语、颜色或摩尔斯码来传递。先亲手玩一玩四种编码器，再破译 3 条神秘信号吧。</p>
+      </div>
+      <div class="goal-badge">🏅 通关奖励：信号侦察章</div>
+    </div>
+
+    <div class="grid-2">
+      <!-- 左侧：四合一互动编码玩具台 -->
+      <div class="card">
+        <h3 class="card-title"><span class="pill-step">动手玩</span> 四种编码传递试验台</h3>
+        <div class="mode-switch" role="tablist" aria-label="四种编码切换">
+          <button class="mode-btn on" type="button" data-toy="gesture">✋ 手势编码<small>近距离面对面</small></button>
+          <button class="mode-btn" type="button" data-toy="flag">🚩 旗语编码<small>操场远距离</small></button>
+          <button class="mode-btn" type="button" data-toy="color">🎨 颜色编码<small>一秒认分类</small></button>
+          <button class="mode-btn" type="button" data-toy="morse">📻 摩尔斯码<small>空格键发报</small></button>
+        </div>
+
+        <div class="toy-stage">
+          <!-- 1. 手势编码 -->
+          <div class="toy-panel on" id="toy-gesture">
+            <div class="svg-showcase" id="gestureCanvas"></div>
+            <div>
+              <div style="font-weight:600;font-size:1.05rem;margin-bottom:4px" id="gestureTitle">当前手势：数字 1（安静 / 第一组）</div>
+              <div style="color:var(--ink-soft);font-size:0.9rem" id="gestureDesc">食指竖起，其余手指收拢。面对面不用说话，同学一眼就能看懂。</div>
+              <div class="chip-grid" id="gestureBtns"></div>
+              <div class="notice-box info">特点：<strong>直观、不用工具</strong>，适合面对面、人数不多的近距离场景。</div>
+            </div>
+          </div>
+
+          <!-- 2. 旗语编码 -->
+          <div class="toy-panel" id="toy-flag">
+            <div class="svg-showcase">
+              <svg viewBox="0 0 200 200" width="195" height="195" aria-label="旗语小旗手演示">
+                <circle cx="100" cy="176" r="56" fill="#e6f8f0"/>
+                <!-- 身体与头部 -->
+                <rect x="86" y="88" width="28" height="48" rx="10" fill="#1e78d6" stroke="#1d2b3a" stroke-width="2.5"/>
+                <line x1="93" y1="136" x2="90" y2="170" stroke="#1d2b3a" stroke-width="5" stroke-linecap="round"/>
+                <line x1="107" y1="136" x2="110" y2="170" stroke="#1d2b3a" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="100" cy="64" r="18" fill="#ffe1bd" stroke="#1d2b3a" stroke-width="2.5"/>
+                <path d="M82 58 Q100 42 118 58" fill="#ffb82e" stroke="#1d2b3a" stroke-width="2.2"/>
+                <circle cx="94" cy="64" r="2.2" fill="#1d2b3a"/>
+                <circle cx="106" cy="64" r="2.2" fill="#1d2b3a"/>
+                <path d="M95 71 Q100 75 105 71" fill="none" stroke="#1d2b3a" stroke-width="2" stroke-linecap="round"/>
+                <!-- 左臂（画面左侧，红旗） -->
+                <g id="flagLeftArm" style="transform-origin: 88px 96px; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1);">
+                  <line x1="88" y1="96" x2="42" y2="96" stroke="#1d2b3a" stroke-width="5" stroke-linecap="round"/>
+                  <line x1="42" y1="96" x2="10" y2="96" stroke="#7a512a" stroke-width="3.5" stroke-linecap="round"/>
+                  <polygon points="10,96 34,96 34,74 10,74" fill="#e04252" stroke="#1d2b3a" stroke-width="1.8"/>
+                </g>
+                <!-- 右臂（画面右侧，黄旗） -->
+                <g id="flagRightArm" style="transform-origin: 112px 96px; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1);">
+                  <line x1="112" y1="96" x2="158" y2="96" stroke="#1d2b3a" stroke-width="5" stroke-linecap="round"/>
+                  <line x1="158" y1="96" x2="190" y2="96" stroke="#7a512a" stroke-width="3.5" stroke-linecap="round"/>
+                  <polygon points="166,96 190,96 190,74 166,74" fill="#ffc233" stroke="#1d2b3a" stroke-width="1.8"/>
+                </g>
+              </svg>
+            </div>
+            <div>
+              <div style="font-weight:600;font-size:1.05rem;margin-bottom:4px" id="flagTitle">当前旗语：集合待命</div>
+              <div style="color:var(--ink-soft);font-size:0.9rem" id="flagDesc">双旗向两侧平举，隔着整个大操场也能看得清清楚楚。</div>
+              <div class="chip-grid" id="flagBtns"></div>
+              <div class="notice-box info">特点：<strong>动作幅度大、看得远</strong>，适合远距离、开阔场地（如舰船通信、操场调度）。</div>
+            </div>
+          </div>
+
+          <!-- 3. 颜色编码 -->
+          <div class="toy-panel" id="toy-color">
+            <div class="svg-showcase" id="colorCanvas"></div>
+            <div>
+              <div style="font-weight:600;font-size:1.05rem;margin-bottom:4px">给班级图书角贴分类色标</div>
+              <div style="color:var(--ink-soft);font-size:0.9rem">点一点不同颜色标签，看颜色怎样帮我们一秒分清物品类别：</div>
+              <div class="chip-grid" id="colorBtns"></div>
+              <div class="notice-box info">特点：<strong>分类清楚、识别极快</strong>，适合给物品分类、贴标识（如四色垃圾桶、地铁线路色、图书色标）。</div>
+            </div>
+          </div>
+
+          <!-- 4. 摩尔斯电报机 -->
+          <div class="toy-panel morse-full" id="toy-morse">
+            <div>
+              <div class="morse-console">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:0.86rem">
+                  <span><span class="morse-lamp" id="morseLamp"></span> 特工电报发报机（短按 = 点 · 滴，长按 = 横 — 哒）</span>
+                  <button class="btn-soft" id="morseClearBtn" type="button" style="min-height:30px;padding:3px 10px;font-size:0.8rem">清空电报</button>
+                </div>
+                <div class="morse-screen" style="flex-wrap:wrap">
+                  <div class="morse-dots" id="morseDots">···——</div>
+                  <div class="morse-decoded" id="morseDecoded">译码：数字 3</div>
+                </div>
+                <div class="morse-key-row">
+                  <button class="brass-key" id="brassKeyBtn" type="button">👇 按住发报（或按空格键）</button>
+                  <button class="btn-soft" id="btnDot" type="button">点 ·（滴）</button>
+                  <button class="btn-soft" id="btnDash" type="button">横 —（哒）</button>
+                </div>
+              </div>
+              <div style="font-size:0.84rem;color:var(--ink-soft);margin-top:8px">点下方任意密码卡可自动播放电报声光：</div>
+              <div class="morse-ref" id="morseRefGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：3 题破译闯关 -->
+      <div class="card">
+        <h3 class="card-title"><span class="pill-step">闯关拿章</span> 破译 3 条特工信号</h3>
+        <p style="margin:0 0 10px;font-size:0.9rem;color:var(--ink-soft)">只要事先约定好符号规则，收到信号的人就能准确还原信息：</p>
+
+        <div class="quiz-stack">
+          <div class="mini-q" id="s1q1">
+            <div style="font-weight:600">信号 1 · 看手势猜约定</div>
+            <div style="font-size:0.88rem;color:var(--ink-soft)">合唱排练时，老师面向大家做出「拇指食指围成圆圈 OK」手势，事先约定它代表：</div>
+            <div class="opt-row">
+              <button class="opt-btn" type="button" data-q="1" data-ok="0">快跑离开</button>
+              <button class="opt-btn" type="button" data-q="1" data-ok="1">准备好了 / 没问题</button>
+              <button class="opt-btn" type="button" data-q="1" data-ok="0">天黑关灯</button>
+            </div>
+          </div>
+
+          <div class="mini-q" id="s1q2">
+            <div style="font-weight:600">信号 2 · 图书角颜色编码</div>
+            <div style="font-size:0.88rem;color:var(--ink-soft)">班级约定：蓝色贴科普书、绿色贴故事书、橙色贴绘本。新买了一本《宇宙黑洞之谜》，该贴什么颜色？</div>
+            <div class="opt-row">
+              <button class="opt-btn" type="button" data-q="2" data-ok="1">🔵 蓝色色标</button>
+              <button class="opt-btn" type="button" data-q="2" data-ok="0">🟢 绿色色标</button>
+              <button class="opt-btn" type="button" data-q="2" data-ok="0">🟠 橙色色标</button>
+            </div>
+          </div>
+
+          <div class="mini-q" id="s1q3">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span style="font-weight:600">信号 3 · 听电报破译数字</span>
+              <button class="btn-soft" id="playSecretMorse" type="button" style="min-height:32px;padding:4px 10px;font-size:0.82rem">🔊 播放神秘电报 ··———</button>
+            </div>
+            <div style="font-size:0.88rem;color:var(--ink-soft);margin-top:3px">收到两短三长 <code style="font-family:var(--font-mono);font-weight:600">··———</code>（滴·滴·哒·哒·哒），切到左边「摩尔斯码」对照表看看是数字几？</div>
+            <div class="opt-row">
+              <button class="opt-btn" type="button" data-q="3" data-ok="0">数字 1</button>
+              <button class="opt-btn" type="button" data-q="3" data-ok="1">数字 2</button>
+              <button class="opt-btn" type="button" data-q="3" data-ok="0">数字 5</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice-box" id="s1Status" style="margin-top:12px">
+          破译进度：<strong>0 / 3</strong>。编码是大家<strong>事先约定好的符号</strong>，约定清楚才不会猜错。
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span>本关要领：手势、旗语、颜色、摩尔斯码都是编码，传递效率与适用环境各不相同。</span>
+      <button class="btn-primary" type="button" data-goto="2">前往第二关：准备编码数据 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== 第二关：教室数据大盘点（准备编码数据） ==================== -->
+  <section class="stage-pane" id="pane-2" aria-labelledby="title-2">
+    <div class="stage-head">
+      <div>
+        <h2 id="title-2">第二关 · 第一步：先把教室物品数据准备好</h2>
+        <p>学校要给每间教室的课桌、电灯、椅子贴上编码标签。能不能随便写一串数字？编码之前要先收集哪些数据？</p>
+      </div>
+      <div class="goal-badge">🏅 通关奖励：数据盘点章</div>
+    </div>
+
+    <!-- 冲突小实验：随便编号会怎样 -->
+    <div class="card">
+      <h3 class="card-title"><span class="pill-step">想一想</span> 小糊涂虫随手写的编号，为什么让维修叔叔犯了难？</h3>
+      <div class="chaos-demo">
+        <div class="chaos-item">
+          <div class="chaos-tag">编号：1</div>
+          <div style="font-weight:600">四（2）班的第一张课桌</div>
+        </div>
+        <div class="chaos-item">
+          <div class="chaos-tag">编号：1</div>
+          <div style="font-weight:600">四（2）班的第一把椅子</div>
+        </div>
+        <div class="chaos-item">
+          <div class="chaos-tag">编号：1</div>
+          <div style="font-weight:600">隔壁楼教室的第一盏电灯</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span style="font-size:0.93rem">维修室收到报修条：「<strong>1 号坏了，快去修！</strong>」—— 请点出这串随便写的编号缺了什么：</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-soft" type="button" id="chaosPickOk">既分不清哪间教室，也分不清是课桌、电灯还是椅子</button>
+        </div>
+      </div>
+      <div class="notice-box ok" id="chaosFeedback" hidden style="margin-top:10px">
+        说得太准了！随便写一串数字会大量重号。所以编码前必须先<strong>分类、统计物品的名称、所在位置和数量</strong>。
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- 左侧：可点击勘察的 8 幢 3 楼东侧教室平面图 -->
+      <div class="card">
+        <h3 class="card-title"><span class="pill-step">点图清点</span> 点击教室里的 4 处发光目标，收集编码数据</h3>
+        <div class="room-svg-wrap">
+          <svg class="room-svg" viewBox="0 0 560 350" aria-label="8幢3楼东侧教室平面互动图">
+            <!-- 教室地板与墙框 -->
+            <rect x="12" y="12" width="536" height="326" rx="18" fill="#fdfaf2" stroke="#c8bba0" stroke-width="4"/>
+            <rect x="28" y="26" width="120" height="24" rx="6" fill="#2b584c"/>
+            <text x="88" y="42" text-anchor="middle" fill="#fff" font-size="12" font-weight="600">讲台 · 黑板</text>
+
+            <!-- 热点 1：教室门牌（位置数据） -->
+            <g class="room-zone" id="zone-loc" role="button" tabindex="0" aria-label="点击勘察教室门牌位置：8幢3楼东侧">
+              <rect x="366" y="22" width="166" height="54" rx="12" fill="#e8f3ff" stroke="#1e78d6" stroke-width="2.5"/>
+              <text x="449" y="43" text-anchor="middle" fill="#14579e" font-size="13" font-weight="600">📍 教室位置门牌（点我）</text>
+              <text x="449" y="63" text-anchor="middle" fill="#1e78d6" font-size="14" font-weight="600">8 幢 · 3 楼 · 东侧 (E)</text>
+            </g>
+
+            <!-- 热点 2：天花板电灯组（共 8 盏） -->
+            <g class="room-zone" id="zone-lamp" role="button" tabindex="0" aria-label="点击清点教室电灯：共8盏">
+              <rect x="28" y="84" width="504" height="58" rx="12" fill="#fff8df" stroke="#d99b16" stroke-width="2.2" stroke-dasharray="6 4"/>
+              <text x="44" y="118" fill="#8a5b00" font-size="13" font-weight="600">💡 吊顶电灯（点我）</text>
+              <g id="lampIcons">
+                <rect x="206" y="96" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="288" y="96" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="370" y="96" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="452" y="96" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="206" y="118" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="288" y="118" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="370" y="118" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+                <rect x="452" y="118" width="36" height="14" rx="7" fill="#ffe07d" stroke="#b97d06" stroke-width="2"/>
+              </g>
+            </g>
+
+            <!-- 热点 3：学生课桌区（共 40 张） -->
+            <g class="room-zone" id="zone-desk" role="button" tabindex="0" aria-label="点击清点学生课桌：共40张">
+              <rect x="28" y="156" width="244" height="164" rx="14" fill="#fdebf0" stroke="#d94362" stroke-width="2.2"/>
+              <text x="150" y="180" text-anchor="middle" fill="#a32943" font-size="14" font-weight="600">🪑 学生课桌组（点我清点）</text>
+              <!-- 示意阵列 -->
+              <g fill="#f5b8c6" stroke="#a32943" stroke-width="1.6">
+                <rect x="48" y="196" width="48" height="28" rx="5"/><rect x="126" y="196" width="48" height="28" rx="5"/><rect x="204" y="196" width="48" height="28" rx="5"/>
+                <rect x="48" y="238" width="48" height="28" rx="5"/><rect x="126" y="238" width="48" height="28" rx="5"/><rect x="204" y="238" width="48" height="28" rx="5"/>
+              </g>
+              <text x="150" y="298" text-anchor="middle" fill="#a32943" font-size="13" font-weight="600">全班 4 组 × 10 排 = 40 张课桌</text>
+            </g>
+
+            <!-- 热点 4：学生椅子区（共 40 把） -->
+            <g class="room-zone" id="zone-chair" role="button" tabindex="0" aria-label="点击清点学生椅子：共40把">
+              <rect x="288" y="156" width="244" height="164" rx="14" fill="#e6f8f0" stroke="#1f9d6b" stroke-width="2.2"/>
+              <text x="410" y="180" text-anchor="middle" fill="#15714c" font-size="14" font-weight="600">💺 学生椅子组（点我清点）</text>
+              <g fill="#a8e6cf" stroke="#15714c" stroke-width="1.6">
+                <rect x="316" y="200" width="32" height="24" rx="6"/><rect x="394" y="200" width="32" height="24" rx="6"/><rect x="472" y="200" width="32" height="24" rx="6"/>
+                <rect x="316" y="242" width="32" height="24" rx="6"/><rect x="394" y="242" width="32" height="24" rx="6"/><rect x="472" y="242" width="32" height="24" rx="6"/>
+              </g>
+              <text x="410" y="298" text-anchor="middle" fill="#15714c" font-size="13" font-weight="600">一人一椅配套 = 40 把椅子</text>
+            </g>
+          </svg>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:0.86rem;color:var(--ink-soft)">
+          <span id="scanProgressText">已清点目标：0 / 4 处</span>
+          <button class="btn-soft" type="button" id="btnScanAll" style="min-height:32px;padding:4px 10px;font-size:0.8rem">⚡ 一键辅助扫描</button>
+        </div>
+      </div>
+
+      <!-- 右侧：实时生成的数据准备表 + 位数思考题 -->
+      <div class="card">
+        <h3 class="card-title"><span class="pill-step">学习单</span> 教室物品编码数据统计表</h3>
+        <table class="inv-table">
+          <thead>
+            <tr><th>统计项</th><th>收集到的数据</th><th>状态</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>所在位置</strong></td>
+              <td id="inv-loc" class="inv-locked">待点击教室门牌…</td>
+              <td id="st-loc">⏳</td>
+            </tr>
+            <tr>
+              <td><strong>课桌</strong></td>
+              <td id="inv-desk" class="inv-locked">待点击课桌组…</td>
+              <td id="st-desk">⏳</td>
+            </tr>
+            <tr>
+              <td><strong>电灯</strong></td>
+              <td id="inv-lamp" class="inv-locked">待点击电灯区…</td>
+              <td id="st-lamp">⏳</td>
+            </tr>
+            <tr>
+              <td><strong>椅子</strong></td>
+              <td id="inv-chair" class="inv-locked">待点击椅子组…</td>
+              <td id="st-chair">⏳</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="mini-q" id="s2ThinkBox" style="margin-top:14px">
+          <div style="font-weight:600">🧠 关键思考：序号该留几位数字？</div>
+          <div style="font-size:0.88rem;color:var(--ink-soft);margin-top:3px">
+            刚刚数出来，一间教室最多有 <strong>40</strong> 张课桌、<strong>40</strong> 把椅子。想让每件物品的编码<strong>长度统一</strong>，末尾的「物品序号」应该用几位数字？
+          </div>
+          <div class="opt-row" id="s2DigitOpts">
+            <button class="opt-btn" type="button" data-digits="1">1 位数字（1～9）</button>
+            <button class="opt-btn" type="button" data-digits="2">2 位数字（01～40）</button>
+            <button class="opt-btn" type="button" data-digits="5">5 位数字（00001～00040）</button>
+          </div>
+          <div class="notice-box" id="s2Feedback" style="margin-top:10px">
+            先点完左边教室里的 4 处数据，再回答这道思考题就能拿到【数据盘点章】。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span>本关要领：数据准备得越清楚（名称、位置、数量），后面制订的编码规则越不容易出错。</span>
+      <button class="btn-primary" type="button" data-goto="3">前往第三关：制订编码规则 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== 第三关：编码拼装机（制订规则与试一试） ==================== -->
+  <section class="stage-pane" id="pane-3" aria-labelledby="title-3">
+    <div class="stage-head">
+      <div>
+        <h2 id="title-3">第三关 · 第二步：制订编码规则 &amp; 咔哒打标机</h2>
+        <p>结合使用环境，好的编码规则要做到<strong>唯一、简洁、容易传递</strong>。先拆解 7 位范例编码，再亲手给物品打印编码标签！</p>
+      </div>
+      <div class="goal-badge">🏅 通关奖励：规则制订章</div>
+    </div>
+
+    <!-- 范例编码五段积木解剖仪 -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <h3 class="card-title" style="margin:0"><span class="pill-step">范例拆解</span> 点一点彩色积木，看懂每一段固定含义（总长 7 位）</h3>
+        <button class="btn-soft" id="btnRandomAnatomy" type="button" style="min-height:34px;padding:4px 12px;font-size:0.84rem">🎲 换一个范例读读看</button>
+      </div>
+
+      <div class="code-anatomy" id="anatomyBlocks">
+        <button class="seg-block bldg selected" type="button" data-seg="0">
+          <div class="seg-pos">第 1–2 位</div>
+          <div class="seg-digits" id="an-0">08</div>
+          <div class="seg-name">幢号</div>
+        </button>
+        <button class="seg-block floor" type="button" data-seg="1">
+          <div class="seg-pos">第 3 位</div>
+          <div class="seg-digits" id="an-1">3</div>
+          <div class="seg-name">楼层</div>
+        </button>
+        <button class="seg-block dir" type="button" data-seg="2">
+          <div class="seg-pos">第 4 位</div>
+          <div class="seg-digits" id="an-2">E</div>
+          <div class="seg-name">方位</div>
+        </button>
+        <button class="seg-block cat" type="button" data-seg="3">
+          <div class="seg-pos">第 5 位</div>
+          <div class="seg-digits" id="an-3">2</div>
+          <div class="seg-name">物品类别</div>
+        </button>
+        <button class="seg-block seq" type="button" data-seg="4">
+          <div class="seg-pos">第 6–7 位</div>
+          <div class="seg-digits" id="an-4">01</div>
+          <div class="seg-name">物品序号</div>
+        </button>
+      </div>
+
+      <div class="notice-box info" id="anatomyExplain">
+        <strong>第 1–2 位【幢号】：08 表示 8 幢。</strong>学校教学楼超过 10 幢，用两位数字（不足两位前面补 0），所有编码长度才整齐！整串合起来读作：<strong>8 幢 3 楼东侧 · 第 1 盏电灯</strong>。
+      </div>
+    </div>
+
+    <!-- 试一试：咔哒打标机 -->
+    <div class="card">
+      <h3 class="card-title"><span class="pill-step">动手试一试</span> 给 4 件教室物品编编码、打标签（对应课件第 6 页）</h3>
+      <p style="margin:0 0 10px;font-size:0.9rem;color:var(--ink-soft)">
+        规则约定：<strong>幢号(2位) + 楼层(1位) + 方位(E东/W西/S南/N北) + 类别(1课桌 · 2电灯 · 3椅子) + 序号(2位)</strong>，统一 7 位！你可以拨下方滚轮，也可以直接用键盘敲入编码：
+      </p>
+
+      <div class="order-tabs" id="orderTabs"></div>
+
+      <div class="grid-2">
+        <div class="labeler-machine">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-weight:600;font-size:1rem" id="curOrderPrompt">当前待贴标物品：8 幢 3 楼东侧 · 第 1 张课桌</span>
+            <span style="font-size:0.8rem;padding:2px 9px;border-radius:999px;background:#39506b">类别码：1 课桌 · 2 电灯 · 3 椅子</span>
+          </div>
+
+          <div class="dial-grid">
+            <div class="dial-col">
+              <label for="dlBldg">1-2位 幢号</label>
+              <select id="dlBldg"></select>
+            </div>
+            <div class="dial-col">
+              <label for="dlFloor">3位 楼层</label>
+              <select id="dlFloor"></select>
+            </div>
+            <div class="dial-col">
+              <label for="dlDir">4位 方位</label>
+              <select id="dlDir">
+                <option value="E">E·东侧</option>
+                <option value="W">W·西侧</option>
+                <option value="S">S·南侧</option>
+                <option value="N">N·北侧</option>
+              </select>
+            </div>
+            <div class="dial-col">
+              <label for="dlCat">5位 类别</label>
+              <select id="dlCat">
+                <option value="1">1·课桌</option>
+                <option value="2" selected>2·电灯</option>
+                <option value="3">3·椅子</option>
+              </select>
+            </div>
+            <div class="dial-col">
+              <label for="dlSeq">6-7位 序号</label>
+              <select id="dlSeq"></select>
+            </div>
+          </div>
+
+          <div class="code-led-row">
+            <input class="code-led-input" id="codeLedInput" type="text" maxlength="8" value="083E201" aria-label="输入7位物品编码">
+            <button class="btn-primary" id="btnPrintLabel" type="button">🖨️ 咔哒打印贴标</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="printed-sticker" id="stickerPreview">
+            <div style="font-size:0.78rem;color:var(--ink-soft);font-weight:600">校园资产管理专用标签</div>
+            <div class="barcode-bars" aria-hidden="true"></div>
+            <div style="font-family:var(--font-mono);font-size:1.6rem;font-weight:600;letter-spacing:0.1em;color:var(--ink)" id="stickerCodeText">待打印…</div>
+            <div style="font-size:0.86rem;color:var(--ink-soft);margin-top:2px" id="stickerHumanText">拼好左边 7 位编码后点打印</div>
+          </div>
+          <div class="notice-box" id="labelFeedback" style="margin-top:10px">
+            完成全部 4 件物品贴标（已贴 <strong id="printedCount">0 / 4</strong> 件），即可点亮【规则制订章】。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span>本关要领：同一套规则下，编码长度统一（7 位）、信息清楚、一物一码不重复。</span>
+      <button class="btn-primary" type="button" data-goto="4">前往第四关：验证与比拼 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== 第四关：极速解码王 & 场景派单员（验证编码与对比优劣） ==================== -->
+  <section class="stage-pane" id="pane-4" aria-labelledby="title-4">
+    <div class="stage-head">
+      <div>
+        <h2 id="title-4">第四关 · 第三步：验证编码好不好用 &amp; 场景大比拼</h2>
+        <p>编码做好后要经过<strong>传递测试</strong>！看能不能<strong>快速读懂、准确解码、传递高效</strong>，还要学会根据环境选最合适的编码方式。</p>
+      </div>
+      <div class="goal-badge">🏅 通关奖励：极速解码章</div>
+    </div>
+
+    <!-- 游戏 A：混乱编码 vs 规范编码 报修解码实测 -->
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+        <h3 class="card-title" style="margin:0"><span class="pill-step">实验 1</span> 校园报修呼叫中心：混乱编码 vs 规范编码</h3>
+        <div style="font-size:0.86rem;font-weight:600;color:var(--c-bldg)" id="decodeRoundTag">第 1 轮：先测测别人乱写的编码</div>
+      </div>
+
+      <div class="dispatch-banner">
+        <div>
+          <div style="font-size:0.82rem;opacity:0.8" id="dispatchSub">🚨 收到报修传真，请从下方找出对应的那一件物品：</div>
+          <div style="margin-top:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="incoming-code" id="incomingCodeBox">3楼灯2</span>
+            <span style="font-size:0.88rem;color:#ffd754" id="dispatchHint">提示：哪一幢？东侧还是西侧？</span>
+          </div>
+        </div>
+        <div style="text-align:right;font-variant-numeric:tabular-nums">
+          <div style="font-size:0.8rem;opacity:0.75">本单用时</div>
+          <div style="font-family:var(--font-mono);font-size:1.35rem;font-weight:600" id="decodeTimer">0.0 秒</div>
+        </div>
+      </div>
+
+      <div class="suspect-grid" id="suspectGrid"></div>
+
+      <div class="notice-box" id="decodeFeedback" style="margin-top:12px">
+        点上面你认为匹配的教室物品卡片，亲自检验编码能不能被准确解码！
+      </div>
+
+      <div id="compareChartBox" hidden style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1.5px solid var(--line)">
+        <div style="font-weight:600;font-size:0.95rem">📊 你的编码传递测试报告（三条检验标准全部验证！）</div>
+        <div class="compare-bars">
+          <div class="bar-row">
+            <span>混乱编码 3楼灯2</span>
+            <div class="bar-track"><div class="bar-fill" style="width:88%;background:var(--bad)"></div></div>
+            <span style="color:var(--bad);font-weight:600">易猜错 · 慢</span>
+          </div>
+          <div class="bar-row">
+            <span>规范编码 7 位码</span>
+            <div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--ok)"></div></div>
+            <span style="color:var(--ok);font-weight:600" id="cleanAvgTime">极快 · 100%准</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 游戏 B：不同编码适用场景派单 -->
+    <div class="card">
+      <h3 class="card-title"><span class="pill-step">实验 2</span> 比一比：没有最好的编码，只有最适合场景的编码（课件第 8 页）</h3>
+      <p style="margin:0 0 12px;font-size:0.9rem;color:var(--ink-soft)">为下面 4 个现场挑选最合适的编码方式：</p>
+
+      <div class="scene-grid" id="sceneGrid"></div>
+      <div class="notice-box" id="sceneStatus" style="margin-top:12px">
+        完成上方「报修解码测试」和 4 道「场景配对」（当前配对 <strong>0 / 4</strong>），即可获得【极速解码章】。
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span>本关要领：好编码要快速读懂、准确解码、传递高效；看不懂或易混淆就需要优化。</span>
+      <button class="btn-primary" type="button" data-goto="5">前往第五关：编码小医生门诊 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== 第五关：编码小医生（发现问题，优化编码） ==================== -->
+  <section class="stage-pane" id="pane-5" aria-labelledby="title-5">
+    <div class="stage-head">
+      <div>
+        <h2 id="title-5">第五关 · 第四步：编码小医生 · 诊断与优化门诊</h2>
+        <p>测试中发现问题怎么办？<strong>优化不是全盘推翻，而是针对测试发现的问题逐步调整</strong>——改完再测，测完再改！</p>
+      </div>
+      <div class="goal-badge">🏅 通关奖励：优化名医章</div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title"><span class="pill-step">坐诊治病</span> 4 位同学的编码方案出了毛病，请先查病因、再开优化处方（课件第 9 页）</h3>
+
+      <div class="patient-tabs" id="patientTabs"></div>
+
+      <div class="clinic-chart" id="clinicChart"></div>
+
+      <div class="notice-box" id="clinicSummary" style="margin-top:12px">
+        门诊进度：已治愈 <strong>0 / 4</strong> 份问题编码方案。全部治好即可荣获【优化名医章】！
+      </div>
+    </div>
+
+    <div class="stage-footer">
+      <span>本关要领：四大常见问题——位数长短不一、信息缺漏、容易重复混淆、不够简洁。</span>
+      <button class="btn-primary" type="button" data-goto="6">前往第六关：小小设计师与同桌互测 →</button>
+    </div>
+  </section>
+
+  <!-- ==================== 第六关：小小编码设计师工坊 & 机房同桌互测 ==================== -->
+  <section class="stage-pane" id="pane-6" aria-labelledby="title-6">
+    <div class="stage-head">
+      <div>
+        <h2 id="title-6">第六关 · 小组实践：设计学校物品编码 &amp; 同桌互测擂台</h2>
+        <p>轮到你当总设计师啦！为学校物品制订一套编码方案，请机房同桌解码测试，记录优化过程并领取荣誉证书。</p>
+      </div>
+      <div class="goal-badge">🏅 通关奖励：首席设计师章 + 荣誉证书</div>
+    </div>
+
+    <div class="grid-2">
+      <!-- 左侧：规则积木搭建器 -->
+      <div class="card">
+        <h3 class="card-title"><span class="pill-step">1. 定规则</span> 选择校园场景，搭出你们小组的编码规则</h3>
+        <div class="domain-row" id="domainBtns"></div>
+
+        <div class="rule-builder-rows">
+          <div class="rule-row">
+            <div class="rule-row-label" style="color:var(--c-bldg-edge)">① 场馆 / 幢号段</div>
+            <div class="opt-row" style="margin:0" data-rule="zone">
+              <button class="btn-soft on" type="button" data-val="num2">2 位数字 (01~12)</button>
+              <button class="btn-soft" type="button" data-val="let1">1 位字母 (A~D)</button>
+              <button class="btn-soft" type="button" data-val="none">不加这一段</button>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-row-label" style="color:var(--c-floor-edge)">② 楼层 / 层号段</div>
+            <div class="opt-row" style="margin:0" data-rule="floor">
+              <button class="btn-soft on" type="button" data-val="num1">1 位数字 (1~5)</button>
+              <button class="btn-soft" type="button" data-val="none">不加这一段</button>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-row-label" style="color:var(--c-dir-edge)">③ 方位 / 区域段</div>
+            <div class="opt-row" style="margin:0" data-rule="dir">
+              <button class="btn-soft on" type="button" data-val="ew">字母 (E东/W西/S南/N北)</button>
+              <button class="btn-soft" type="button" data-val="num">数字 (1东~4北)</button>
+              <button class="btn-soft" type="button" data-val="none">不加这一段</button>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-row-label" style="color:var(--c-cat-edge)">④ 物品类别段</div>
+            <div class="opt-row" style="margin:0" data-rule="cat">
+              <button class="btn-soft on" type="button" data-val="num1">数字类别 (1~4)</button>
+              <button class="btn-soft" type="button" data-val="let1">拼音首字母</button>
+              <button class="btn-soft" type="button" data-val="none">不加类别</button>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-row-label" style="color:var(--c-seq-edge)">⑤ 物品序号段</div>
+            <div class="opt-row" style="margin:0" data-rule="seq">
+              <button class="btn-soft on" type="button" data-val="pad2">2 位补零 (01~99)</button>
+              <button class="btn-soft" type="button" data-val="raw">不补零 (1~99)</button>
+              <button class="btn-soft" type="button" data-val="pad4">4 位超长 (0001)</button>
+              <button class="btn-soft" type="button" data-val="none">不加序号</button>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-row-label">⑥ 分隔符风格</div>
+            <div class="opt-row" style="margin:0" data-rule="sep">
+              <button class="btn-soft on" type="button" data-val="none">紧凑无分隔</button>
+              <button class="btn-soft" type="button" data-val="dash">短横线 - 分隔</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时体检仪 + 生成样张 + 同桌互测 -->
+      <div>
+        <div class="card">
+          <h3 class="card-title"><span class="pill-step">2. 规则体检</span> 实时检查你们的编码方案</h3>
+          <div class="health-meters" id="healthMeters"></div>
+          <div class="notice-box" id="builderDiagnosis" style="margin-bottom:12px"></div>
+          <div style="font-size:0.86rem;font-weight:600;color:var(--ink-soft);margin-bottom:6px">按你的规则自动生成的 4 件学校物品编码样张：</div>
+          <div class="preview-cards" id="builderSamples"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title"><span class="pill-step">3. 交换测试</span> 机房同桌解码大擂台</h3>
+          <p style="margin:0 0 8px;font-size:0.88rem;color:var(--ink-soft)">
+            方式 A：直接点「出题考同桌」，请身边同学看你的规则破译 2 道编码题；<br>
+            方式 B：把你的 <strong>方案短密令</strong>告诉隔壁电脑的同学，他输入密令就能跨电脑破译你的方案！
+          </p>
+
+          <div class="peer-token-box">
+            <div>
+              <div style="font-size:0.78rem;color:#745100;font-weight:600">我的小组方案密令（无易混字符 0/O/1/I）</div>
+              <div class="peer-token-code" id="myPeerToken">KD-222F</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-primary" id="btnStartDeskTest" type="button">💻 出题考同桌（同屏测试）</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <input id="peerCodeInput" type="text" placeholder="输入同学报给你的密令，如 KD-7B3K" maxlength="10" style="flex:1 1 200px;padding:8px 12px;border-radius:12px;border:2px solid var(--line-strong);background:var(--bg);font-family:var(--font-mono);text-transform:uppercase">
+            <button class="btn-blue" id="btnLoadPeerCode" type="button">🔑 破译同学的密令</button>
+          </div>
+          <div class="notice-box" id="peerTestResult" hidden style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 优化记录与证书生成 -->
+    <div class="card">
+      <h3 class="card-title"><span class="pill-step">4. 优化与领证</span> 记录测试优化心得，生成小组荣誉证书</h3>
+      <div class="grid-equal">
+        <div>
+          <label for="teamNameInput" style="display:block;font-weight:600;font-size:0.92rem;margin-bottom:5px">你的姓名或小组名称：</label>
+          <input id="teamNameInput" type="text" maxlength="20" placeholder="例如：四（2）班 闪电编码组" style="width:100%;padding:9px 12px;border-radius:12px;border:2px solid var(--line-strong);background:var(--bg)">
+
+          <label for="optNoteSelect" style="display:block;font-weight:600;font-size:0.92rem;margin:10px 0 5px">本次传递测试后的优化记录：</label>
+          <select id="optNoteSelect" style="width:100%;padding:9px 12px;border-radius:12px;border:2px solid var(--line-strong);background:var(--bg)">
+            <option value="统一补 0 固定编码位数，同桌一秒读懂零失误">统一补 0 固定编码位数，同桌一秒读懂零失误</option>
+            <option value="补充了场馆与方位信息段，解决了跨楼重号问题">补充了场馆与方位信息段，解决了跨楼重号问题</option>
+            <option value="增加了两位物品序号，保证每件物品编码唯一">增加了两位物品序号，保证每件物品编码唯一</option>
+            <option value="压缩了多余冗余字符，让编码更简洁好记">压缩了多余冗余字符，让编码更简洁好记</option>
+          </select>
+
+          <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn-primary" id="btnMakeCert" type="button">🏆 盖章完成 &amp; 生成荣誉证书</button>
+            <button class="btn-soft" id="btnDownloadCert" type="button" hidden>💾 保存证书图片 (PNG)</button>
+          </div>
+        </div>
+
+        <div style="display:grid;place-items:center;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px;min-height:210px">
+          <canvas id="certCanvas" width="680" height="420" style="width:100%;max-width:460px;height:auto;border-radius:10px;display:none"></canvas>
+          <div id="certPlaceholder" style="text-align:center;color:var(--ink-soft);font-size:0.9rem;padding:16px">
+            确保上方规则体检<strong>全部亮绿灯</strong>，并完成一次<strong>同桌测试</strong>后，点击「生成荣誉证书」即可点亮最后一枚印章！
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 课后拓展：生活中的真实编码放大镜（课件第 11 页） -->
+    <div class="card">
+      <h3 class="card-title"><span class="pill-step">拓展探索</span> 生活中的编码放大镜（对应课后拓展）</h3>
+      <p style="margin:0 0 8px;font-size:0.9rem;color:var(--ink-soft)">学号、图书条形码、快递取件码也藏着分段规则！选一个编码，点每一段数字揭秘：</p>
+      <div class="opt-row" id="lifeTypeBtns">
+        <button class="btn-soft on" type="button" data-life="stu">🎒 小学生学号 2023040218</button>
+        <button class="btn-soft" type="button" data-life="isbn">📗 图书编号 ISBN 978-7-5342-9102-9</button>
+        <button class="btn-soft" type="button" data-life="pkg">📦 驿站取件码 3-2-4018</button>
+      </div>
+      <div class="life-code-digits" id="lifeSegRow"></div>
+      <div class="notice-box info" id="lifeSegDesc">点击上方任意一段数字，看看它代表什么含义。</div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== 模态框 1：课堂板书全流程闭环图 ==================== -->
+<div class="modal-backdrop" id="boardModal" role="dialog" aria-modal="true" aria-labelledby="boardModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="boardModalTitle">📋 课堂小结 · 编码的规则制订与验证优化</h3>
+      <button class="btn-soft" type="button" data-close="boardModal">关闭 ✕</button>
+    </div>
+    <div class="board-diagram">
+      <div style="font-size:1.15rem;font-weight:600;color:#ffd75e">编码工程完整闭环（第 14、15 课核心主线）</div>
+      <div class="board-flow">
+        <span class="board-node">准备数据</span><span>→</span>
+        <span class="board-node hi">制订规则（编码）</span><span>→</span>
+        <span class="board-node">编码传递</span><span>→</span>
+        <span class="board-node hi">验证解码</span><span>→</span>
+        <span class="board-node">还原数据</span>
+      </div>
+      <div class="board-loop-back">↖────────── 发现问题 · 持续优化规则 ──────────↙</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;margin-top:6px;font-size:0.92rem">
+        <div style="background:rgba(255,255,255,0.1);padding:10px 12px;border-radius:12px">
+          <div style="color:#ffd75e;font-weight:600">📌 规则制订三要素</div>
+          <div>位置（幢/层/方位） · 类别 · 序号</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.1);padding:10px 12px;border-radius:12px">
+          <div style="color:#9be39b;font-weight:600">✅ 好编码三大要求</div>
+          <div>唯一不重 · 简洁整齐 · 容易传递解码</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 模态框 2：同桌互测答题擂台 ==================== -->
+<div class="modal-backdrop" id="peerModal" role="dialog" aria-modal="true" aria-labelledby="peerModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="peerModalTitle">💻 同桌解码传递测试（共 2 题）</h3>
+      <button class="btn-soft" type="button" data-close="peerModal">退出测试 ✕</button>
+    </div>
+    <div id="peerModalBody"></div>
+  </div>
+</div>
+
+<!-- ==================== 模态框 3：新班级重置确认 ==================== -->
+<div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+  <div class="modal-card" style="max-width:440px">
+    <div class="modal-head">
+      <h3 id="resetModalTitle">🔄 切换新班级重置进度？</h3>
+      <button class="btn-soft" type="button" data-close="resetModal">取消</button>
+    </div>
+    <p style="margin:0 0 16px;color:var(--ink-soft)">将清空当前电脑已收集的印章与过关记录，回到第一关初始状态，方便下一节课的同学重新体验。</p>
+    <div style="display:flex;justify-content:flex-end;gap:10px">
+      <button class="btn-soft" type="button" data-close="resetModal">保留当前进度</button>
+      <button class="btn-primary" id="confirmResetBtn" type="button">确认清空重置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== 1. 原生 WebAudio 轻快音效引擎 ==================== */
+  const SFX = (() => {
+    let ctx = null;
+    let enabled = true;
+    let morseOsc = null;
+    let morseGain = null;
+
+    function ensure() {
+      if (!enabled) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function tone(freq, dur = 0.1, type = 'triangle', vol = 0.14, delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      const t0 = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g).connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    }
+
+    return {
+      isOn: () => enabled,
+      toggle() {
+        enabled = !enabled;
+        if (enabled) tone(660, 0.08, 'sine', 0.12);
+        return enabled;
+      },
+      tap() { tone(520, 0.055, 'triangle', 0.1); },
+      scan() {
+        tone(587, 0.07, 'sine', 0.13, 0);
+        tone(880, 0.11, 'sine', 0.14, 0.06);
+      },
+      ok() {
+        tone(523.25, 0.09, 'triangle', 0.15, 0);
+        tone(659.25, 0.09, 'triangle', 0.15, 0.07);
+        tone(783.99, 0.16, 'triangle', 0.16, 0.14);
+      },
+      bad() {
+        tone(240, 0.12, 'sawtooth', 0.08, 0);
+        tone(195, 0.16, 'sawtooth', 0.08, 0.1);
+      },
+      stamp() {
+        tone(523.25, 0.09, 'triangle', 0.16, 0);
+        tone(659.25, 0.09, 'triangle', 0.16, 0.08);
+        tone(783.99, 0.09, 'triangle', 0.16, 0.16);
+        tone(1046.5, 0.24, 'triangle', 0.18, 0.24);
+      },
+      morseStart() {
+        const c = ensure();
+        if (!c || morseOsc) return;
+        morseOsc = c.createOscillator();
+        morseGain = c.createGain();
+        morseOsc.type = 'sine';
+        morseOsc.frequency.setValueAtTime(680, c.currentTime);
+        morseGain.gain.setValueAtTime(0.001, c.currentTime);
+        morseGain.gain.exponentialRampToValueAtTime(0.15, c.currentTime + 0.01);
+        morseOsc.connect(morseGain).connect(c.destination);
+        morseOsc.start();
+      },
+      morseStop() {
+        if (!morseOsc || !ctx) return;
+        try {
+          morseGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.015);
+          morseOsc.stop(ctx.currentTime + 0.02);
+        } catch (_) {}
+        morseOsc = null;
+        morseGain = null;
+      },
+      playMorseSeq(seq) {
+        let offset = 0;
+        for (const ch of seq) {
+          const d = ch === '·' ? 0.09 : 0.25;
+          tone(680, d, 'sine', 0.14, offset);
+          offset += d + 0.08;
+        }
+      }
+    };
+  })();
+
+  /* ==================== 2. 全局状态与集章册持久化 ==================== */
+  const STORAGE_KEY = 'zje_g4_coding_lab_v1';
+  const STAGES = [
+    { id: 1, title: '信号特工台', stamp: '📡 信号侦察章', tip: '点一点手势、旗语、颜色和摩尔斯电报机，再破译右边 3 条信号就能拿第一枚章！' },
+    { id: 2, title: '教室盘数据', stamp: '📋 数据盘点章', tip: '编码前不能乱写数字！把教室里的门牌、课桌、电灯、椅子全部点亮清点一遍吧。' },
+    { id: 3, title: '规则拼装机', stamp: '🏷️ 规则制订章', tip: '记住 7 位口诀：2 位幢号 + 1 位楼层 + 1 位方位 + 1 位类别 + 2 位序号，打印 4 张标签！' },
+    { id: 4, title: '极速解码王', stamp: '⚡ 极速解码章', tip: '先感受乱写编码有多难猜，再用 7 位规范编码极速找物品，最后给 4 个场景派单！' },
+    { id: 5, title: '编码小医生', stamp: '🩺 优化名医章', tip: '优化不是推翻重来，而是对症下药！帮 4 位同学治好他们的问题编码吧。' },
+    { id: 6, title: '设计师工坊', stamp: '🏆 首席设计师章', tip: '搭一套你们小组的学校物品编码方案，请同桌测一测，生成首席编码工程师证书！' }
+  ];
+
+  let state = {
+    curStage: 1,
+    stamps: {},
+    teamName: '',
+    peerTested: false
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      state.stamps = saved.stamps || {};
+      state.teamName = saved.teamName || '';
+      state.peerTested = Boolean(saved.peerTested);
+    }
+  } catch (_) {}
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        stamps: state.stamps,
+        teamName: state.teamName,
+        peerTested: state.peerTested
+      }));
+    } catch (_) {}
+  }
+
+  function burstConfetti() {
+    const layer = document.getElementById('confettiLayer');
+    const colors = ['#ffb82e', '#1e78d6', '#1f9d6b', '#d94362', '#e07819'];
+    for (let i = 0; i < 28; i++) {
+      const bit = document.createElement('div');
+      bit.className = 'confetti-bit';
+      bit.style.left = (12 + Math.random() * 76) + '%';
+      bit.style.top = (8 + Math.random() * 18) + '%';
+      bit.style.background = colors[i % colors.length];
+      bit.style.animationDelay = (Math.random() * 0.18) + 's';
+      layer.appendChild(bit);
+      setTimeout(() => bit.remove(), 1300);
+    }
+  }
+
+  function setKadaTip(msg) {
+    document.getElementById('kadaTipText').textContent = msg;
+  }
+
+  function awardStamp(stageId) {
+    if (state.stamps[stageId]) return;
+    state.stamps[stageId] = true;
+    saveState();
+    SFX.stamp();
+    burstConfetti();
+    renderNavAndStamps();
+    const st = STAGES.find(s => s.id === stageId);
+    if (st) setKadaTip('太棒啦！成功盖上【' + st.stamp + '】！目前共集齐 ' + Object.keys(state.stamps).length + ' / 6 枚印章。');
+  }
+
+  function renderNavAndStamps() {
+    const nav = document.getElementById('stageNav');
+    nav.innerHTML = STAGES.map(s => {
+      const done = Boolean(state.stamps[s.id]);
+      const on = state.curStage === s.id;
+      return `<button class="stage-tab ${on ? 'on' : ''} ${done ? 'done' : ''}" type="button" data-stage="${s.id}">
+        <span class="st-num">${done ? '✓' : s.id}</span>
+        <span>${s.title}</span>
+      </button>`;
+    }).join('');
+
+    nav.querySelectorAll('.stage-tab').forEach(btn => {
+      btn.addEventListener('click', () => goStage(Number(btn.dataset.stage)));
+    });
+
+    const list = document.getElementById('stampList');
+    list.innerHTML = STAGES.map(s => {
+      const earned = Boolean(state.stamps[s.id]);
+      return `<span class="stamp-chip ${earned ? 'earned' : ''}">${s.stamp}${earned ? ' ✓' : ''}</span>`;
+    }).join('');
+
+    const count = Object.keys(state.stamps).filter(k => state.stamps[k]).length;
+    document.getElementById('stampCounter').innerHTML = `已集印章：<strong>${count} / 6</strong> 枚`;
+
+    document.querySelectorAll('#loopMiniBar .nd').forEach(el => {
+      el.classList.toggle('cur', Number(el.dataset.loop) === state.curStage);
+    });
+  }
+
+  function goStage(n) {
+    const id = Math.min(6, Math.max(1, Number(n) || 1));
+    state.curStage = id;
+    SFX.tap();
+    document.querySelectorAll('.stage-pane').forEach(p => p.classList.remove('on'));
+    const target = document.getElementById('pane-' + id);
+    if (target) target.classList.add('on');
+    const st = STAGES.find(s => s.id === id);
+    if (st) setKadaTip(st.tip);
+    renderNavAndStamps();
+    if (history.replaceState) history.replaceState(null, '', '#step=' + id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.querySelectorAll('[data-goto]').forEach(btn => {
+    btn.addEventListener('click', () => goStage(Number(btn.dataset.goto)));
+  });
+
+  /* 顶栏机房辅助按钮 */
+  const kadaQuotes = [
+    '小秘诀：编码不是越长越好，而是要「唯一、简洁、容易传递」！',
+    '为什么 8 幢要写成 08？因为学校有 12 幢楼，补 0 才能保证大家都是 7 位编码！',
+    '在第一关切换到「摩尔斯码」，按住键盘空格键就能当电报员发报哦！',
+    '第六关生成 6 位密令后，直接把密令报给隔壁电脑的同桌，他就能破解你的编码！'
+  ];
+  let quoteIdx = 0;
+  document.getElementById('mascotBtn').addEventListener('click', () => {
+    SFX.scan();
+    setKadaTip(kadaQuotes[quoteIdx % kadaQuotes.length]);
+    quoteIdx++;
+  });
+
+  document.getElementById('btnSound').addEventListener('click', (e) => {
+    const on = SFX.toggle();
+    e.currentTarget.textContent = on ? '🔊 音效：开' : '🔇 音效：关';
+    e.currentTarget.classList.toggle('active', on);
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+  });
+
+  document.getElementById('btnBigFont').addEventListener('click', (e) => {
+    const big = document.documentElement.classList.toggle('big-mode');
+    SFX.tap();
+    e.currentTarget.classList.toggle('active', big);
+    e.currentTarget.setAttribute('aria-pressed', String(big));
+  });
+
+  function openModal(id) {
+    SFX.tap();
+    document.getElementById(id).classList.add('open');
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+  document.getElementById('btnBoard').addEventListener('click', () => openModal('boardModal'));
+  document.getElementById('btnResetAll').addEventListener('click', () => openModal('resetModal'));
+  document.getElementById('confirmResetBtn').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY);
+    window.location.hash = '#step=1';
+    window.location.reload();
+  });
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) bd.classList.remove('open');
+    });
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+    }
+  });
+
+  /* ==================== 3. 第一关：四种编码试验台 + 信号破译 ==================== */
+  const GESTURES = [
+    { id: '1', label: '☝️ 手势 1', title: '当前手势：数字 1（第一组 / 请安静）', desc: '食指单独竖起，近距离面对面一眼就能识别。', fingers: [0, 1, 0, 0, 0], okCircle: false },
+    { id: '2', label: '✌️ 手势 2', title: '当前手势：数字 2（第二组 / 胜利）', desc: '食指与中指张开成 V 字，清晰传达数字 2。', fingers: [0, 1, 1, 0, 0], okCircle: false },
+    { id: '5', label: '🖐️ 手势 5 / 停止', title: '当前手势：五指张开（数字 5 / 暂停动作）', desc: '五指全部伸展，在体育课或排练中常约定为「暂停」。', fingers: [1, 1, 1, 1, 1], okCircle: false },
+    { id: 'ok', label: '👌 OK 手势', title: '当前手势：OK（准备好了 / 收到）', desc: '拇指与食指围成圆圈，后三指舒展，表示「准备就绪」。', fingers: [0, 0, 1, 1, 1], okCircle: true }
+  ];
+
+  function drawHandSVG(g) {
+    const f = g.fingers;
+    const fingerRect = (x, up, h) => up
+      ? `<rect x="${x}" y="${34 + (54 - h)}" width="16" height="${h}" rx="8" fill="#ffd9ad" stroke="#1d2b3a" stroke-width="2.4"/>`
+      : `<rect x="${x}" y="74" width="16" height="22" rx="8" fill="#f3c38f" stroke="#1d2b3a" stroke-width="2.4"/>`;
+    return `<svg viewBox="0 0 180 180" width="170" height="170" aria-label="${g.title}">
+      <circle cx="90" cy="92" r="76" fill="#fff8df"/>
+      <rect x="52" y="82" width="78" height="62" rx="22" fill="#ffd9ad" stroke="#1d2b3a" stroke-width="2.4"/>
+      ${g.okCircle
+        ? `<circle cx="64" cy="78" r="14" fill="none" stroke="#1d2b3a" stroke-width="6"/><circle cx="64" cy="78" r="10" fill="none" stroke="#ffd9ad" stroke-width="3.2"/>`
+        : (f[0]
+            ? `<rect x="30" y="84" width="26" height="16" rx="8" transform="rotate(-25 30 84)" fill="#ffd9ad" stroke="#1d2b3a" stroke-width="2.4"/>`
+            : `<rect x="44" y="96" width="24" height="15" rx="7" fill="#f3c38f" stroke="#1d2b3a" stroke-width="2.4"/>`)}
+      ${fingerRect(56, f[1], 52)}
+      ${fingerRect(75, f[2], 56)}
+      ${fingerRect(94, f[3], 50)}
+      ${fingerRect(113, f[4], 40)}
+      <rect x="66" y="140" width="50" height="18" rx="7" fill="#1e78d6" stroke="#1d2b3a" stroke-width="2.2"/>
+    </svg>`;
+  }
+
+  const gBtns = document.getElementById('gestureBtns');
+  function selectGesture(idx) {
+    const g = GESTURES[idx];
+    document.getElementById('gestureCanvas').innerHTML = drawHandSVG(g);
+    document.getElementById('gestureTitle').textContent = g.title;
+    document.getElementById('gestureDesc').textContent = g.desc;
+    gBtns.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === idx));
+  }
+  gBtns.innerHTML = GESTURES.map((g, i) => `<button class="btn-soft ${i === 0 ? 'on' : ''}" type="button">${g.label}</button>`).join('');
+  gBtns.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { SFX.tap(); selectGesture(i); }));
+  selectGesture(0);
+
+  /* 旗语编码 */
+  const FLAGS = [
+    { label: '🚩 集合待命', title: '当前旗语：集合待命', desc: '双旗向身体两侧水平展开，200 米外也能看清。', l: 0, r: 0 },
+    { label: '⬆️ 全队前进', title: '当前旗语：全队前进', desc: '双旗高举呈 V 字上扬，示意远方队伍出发。', l: 48, r: -48 },
+    { label: '✋ 紧急停止', title: '当前旗语：紧急停止', desc: '红旗高举、黄旗斜下，提示远处立刻停下。', l: 75, r: 35 },
+    { label: '🆘 远方求助', title: '当前旗语：需要支援', desc: '双旗交叉斜举，在嘈杂开阔场地非常醒目。', l: 60, r: -25 }
+  ];
+  const fBtns = document.getElementById('flagBtns');
+  function selectFlag(idx) {
+    const f = FLAGS[idx];
+    document.getElementById('flagLeftArm').style.transform = `rotate(${f.l}deg)`;
+    document.getElementById('flagRightArm').style.transform = `rotate(${f.r}deg)`;
+    document.getElementById('flagTitle').textContent = f.title;
+    document.getElementById('flagDesc').textContent = f.desc;
+    fBtns.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === idx));
+  }
+  fBtns.innerHTML = FLAGS.map((f, i) => `<button class="btn-soft ${i === 0 ? 'on' : ''}" type="button">${f.label}</button>`).join('');
+  fBtns.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { SFX.tap(); selectFlag(i); }));
+
+  /* 颜色编码 */
+  const COLORS = [
+    { label: '🔵 蓝色 · 科普书', color: '#1e78d6', bg: '#e8f3ff', book: '《太空探秘》《昆虫记》', tag: '科普探索类' },
+    { label: '🟢 绿色 · 故事书', color: '#1f9d6b', bg: '#e6f8f0', book: '《夏洛的网》《草房子》', tag: '文学故事类' },
+    { label: '🟠 橙色 · 艺术绘本', color: '#e07819', bg: '#fff2e3', book: '《色彩王国》《漫画科学》', tag: '艺术绘本类' },
+    { label: '🔴 红色 · 破损待修', color: '#d94362', bg: '#fdebf0', book: '脱页需修补的图书', tag: '暂停借阅·待修补' }
+  ];
+  const cBtns = document.getElementById('colorBtns');
+  function selectColor(idx) {
+    const c = COLORS[idx];
+    document.getElementById('colorCanvas').innerHTML = `
+      <div style="text-align:center;padding:8px">
+        <div style="width:116px;height:142px;margin:0 auto;border-radius:10px 16px 16px 10px;background:${c.bg};border:3px solid ${c.color};display:flex;flex-direction:column;justify-content:space-between;padding:12px 10px;box-shadow:5px 5px 0 rgba(0,0,0,0.08)">
+          <span style="background:${c.color};color:#fff;border-radius:999px;padding:2px 8px;font-size:0.76rem;font-weight:600">${c.tag}</span>
+          <span style="font-weight:600;font-size:0.88rem;color:#1d2b3a">${c.book}</span>
+          <span style="height:10px;border-radius:5px;background:${c.color}"></span>
+        </div>
+      </div>`;
+    cBtns.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === idx));
+  }
+  cBtns.innerHTML = COLORS.map((c, i) => `<button class="btn-soft ${i === 0 ? 'on' : ''}" type="button">${c.label}</button>`).join('');
+  cBtns.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { SFX.tap(); selectColor(i); }));
+  selectColor(0);
+
+  /* 摩尔斯电报机 */
+  const MORSE_MAP = {
+    '·————': '数字 1',
+    '··———': '数字 2',
+    '···——': '数字 3',
+    '····—': '数字 4',
+    '·····': '数字 5',
+    '—····': '数字 6',
+    '——···': '数字 7',
+    '———··': '数字 8',
+    '···': '字母 S',
+    '———': '字母 O',
+    '···———···': '求救信号 SOS'
+  };
+  let curMorse = '···——';
+  function updateMorseScreen() {
+    document.getElementById('morseDots').textContent = curMorse || '（请按键发报）';
+    const hit = MORSE_MAP[curMorse];
+    document.getElementById('morseDecoded').textContent = curMorse
+      ? (hit ? '译码：' + hit : '继续输入或点清空…')
+      : '等待发报';
+  }
+  function pushMorseSymbol(sym) {
+    if (curMorse.length >= 9) curMorse = '';
+    curMorse += sym;
+    SFX.playMorseSeq(sym);
+    const lamp = document.getElementById('morseLamp');
+    lamp.classList.add('lit');
+    setTimeout(() => lamp.classList.remove('lit'), sym === '·' ? 110 : 270);
+    updateMorseScreen();
+  }
+
+  document.getElementById('btnDot').addEventListener('click', () => pushMorseSymbol('·'));
+  document.getElementById('btnDash').addEventListener('click', () => pushMorseSymbol('—'));
+  document.getElementById('morseClearBtn').addEventListener('click', () => {
+    SFX.tap();
+    curMorse = '';
+    updateMorseScreen();
+  });
+
+  const mRefGrid = document.getElementById('morseRefGrid');
+  const refItems = [
+    ['1', '·————'], ['2', '··———'], ['3', '···——'],
+    ['4', '····—'], ['5', '·····'], ['SOS', '···———···']
+  ];
+  mRefGrid.innerHTML = refItems.map(([k, code]) =>
+    `<button class="morse-ref-item" type="button" data-mc="${code}"><strong>${k}</strong><span>${code}</span></button>`
+  ).join('');
+  mRefGrid.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      curMorse = btn.dataset.mc;
+      updateMorseScreen();
+      SFX.playMorseSeq(curMorse);
+    });
+  });
+
+  /* 黄铜电键 + 空格键真实长短按发报 */
+  let pressStart = 0;
+  const brassBtn = document.getElementById('brassKeyBtn');
+  function downTelegraph() {
+    if (pressStart) return;
+    pressStart = performance.now();
+    brassBtn.classList.add('pressed');
+    document.getElementById('morseLamp').classList.add('lit');
+    SFX.morseStart();
+  }
+  function upTelegraph() {
+    if (!pressStart) return;
+    const dur = performance.now() - pressStart;
+    pressStart = 0;
+    brassBtn.classList.remove('pressed');
+    document.getElementById('morseLamp').classList.remove('lit');
+    SFX.morseStop();
+    if (curMorse.length >= 9) curMorse = '';
+    curMorse += dur < 210 ? '·' : '—';
+    updateMorseScreen();
+  }
+  brassBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); downTelegraph(); });
+  window.addEventListener('pointerup', upTelegraph);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && state.curStage === 1 && document.getElementById('toy-morse').classList.contains('on')) {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        if (!e.repeat) downTelegraph();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && pressStart) {
+      e.preventDefault();
+      upTelegraph();
+    }
+  });
+
+  /* 四种玩具切换 */
+  document.querySelectorAll('[data-toy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SFX.tap();
+      document.querySelectorAll('[data-toy]').forEach(b => b.classList.toggle('on', b === btn));
+      document.querySelectorAll('.toy-panel').forEach(p => p.classList.toggle('on', p.id === 'toy-' + btn.dataset.toy));
+    });
+  });
+
+  /* 第一关右侧 3 题破译 */
+  const s1Solved = { 1: false, 2: false, 3: false };
+  document.getElementById('playSecretMorse').addEventListener('click', () => {
+    SFX.playMorseSeq('··———');
+  });
+
+  document.querySelectorAll('#pane-1 .opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = btn.dataset.q;
+      const ok = btn.dataset.ok === '1';
+      const box = document.getElementById('s1q' + q);
+      box.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('wrong'));
+      if (ok) {
+        SFX.ok();
+        s1Solved[q] = true;
+        box.classList.add('solved');
+        box.querySelectorAll('.opt-btn').forEach(b => {
+          b.classList.toggle('correct', b === btn);
+        });
+      } else {
+        SFX.bad();
+        btn.classList.add('wrong');
+      }
+      const cnt = Object.values(s1Solved).filter(Boolean).length;
+      const stBox = document.getElementById('s1Status');
+      if (cnt === 3) {
+        stBox.className = 'notice-box ok';
+        stBox.innerHTML = '🎉 3 条特工信号全部破译成功！你已掌握「编码是事先约定好的符号」，获得【信号侦察章】！';
+        awardStamp(1);
+      } else {
+        stBox.innerHTML = `破译进度：<strong>${cnt} / 3</strong>。继续加油，全部破译即可盖章！`;
+      }
+    });
+  });
+
+  /* ==================== 4. 第二关：教室物品数据盘点 ==================== */
+  document.getElementById('chaosPickOk').addEventListener('click', (e) => {
+    SFX.ok();
+    e.currentTarget.classList.add('on');
+    document.getElementById('chaosFeedback').hidden = false;
+  });
+
+  const scanned = { loc: false, desk: false, lamp: false, chair: false };
+  const SCAN_DATA = {
+    loc: { cell: '8 幢 · 3 楼 · 东侧（E）' },
+    desk: { cell: '课桌 · 共 40 张' },
+    lamp: { cell: '电灯 · 共 8 盏' },
+    chair: { cell: '椅子 · 共 40 把' }
+  };
+  let s2DigitAnswered = false;
+
+  function checkStage2Complete() {
+    const allScanned = Object.values(scanned).every(Boolean);
+    if (allScanned && s2DigitAnswered) {
+      awardStamp(2);
+    }
+  }
+
+  function triggerScan(key) {
+    if (!scanned[key]) {
+      scanned[key] = true;
+      SFX.scan();
+    } else {
+      SFX.tap();
+    }
+    const td = document.getElementById('inv-' + key);
+    td.textContent = SCAN_DATA[key].cell;
+    td.className = 'inv-ready';
+    document.getElementById('st-' + key).textContent = '✅';
+    const z = document.getElementById('zone-' + key);
+    z.style.opacity = '0.96';
+    const doneCount = Object.values(scanned).filter(Boolean).length;
+    document.getElementById('scanProgressText').textContent = `已清点目标：${doneCount} / 4 处`;
+    if (doneCount === 4 && !s2DigitAnswered) {
+      document.getElementById('s2Feedback').className = 'notice-box info';
+      document.getElementById('s2Feedback').textContent = '4 项教室数据全部收集完毕！现在请回答上面的「序号留几位数字」思考题。';
+    }
+    checkStage2Complete();
+  }
+
+  ['loc', 'desk', 'lamp', 'chair'].forEach(k => {
+    const el = document.getElementById('zone-' + k);
+    el.addEventListener('click', () => triggerScan(k));
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerScan(k); }
+    });
+  });
+
+  document.getElementById('btnScanAll').addEventListener('click', () => {
+    ['loc', 'desk', 'lamp', 'chair'].forEach((k, i) => setTimeout(() => triggerScan(k), i * 110));
+  });
+
+  document.querySelectorAll('#s2DigitOpts .opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const d = btn.dataset.digits;
+      const fb = document.getElementById('s2Feedback');
+      document.querySelectorAll('#s2DigitOpts .opt-btn').forEach(b => b.classList.remove('wrong', 'correct'));
+      if (d === '2') {
+        SFX.ok();
+        btn.classList.add('correct');
+        s2DigitAnswered = true;
+        const allScanned = Object.values(scanned).every(Boolean);
+        fb.className = 'notice-box ok';
+        fb.innerHTML = allScanned
+          ? '🎉 答对啦！40 件物品用 <strong>01～40（2 位数字）</strong>最合适，既够用又整齐！恭喜拿下【数据盘点章】！'
+          : '✅ 回答正确！用 01～40 两位数字既够用又整齐。再去左边教室图把剩下的目标点亮就能拿章啦！';
+        checkStage2Complete();
+      } else if (d === '1') {
+        SFX.bad();
+        btn.classList.add('wrong');
+        fb.className = 'notice-box bad';
+        fb.textContent = '1 位数字只能编到 9 号，第 10 张课桌就变两位数，编码会忽长忽短哦！再选选看。';
+      } else {
+        SFX.bad();
+        btn.classList.add('wrong');
+        fb.className = 'notice-box bad';
+        fb.textContent = '教室里只有 40 件物品，用 5 位数字（00001）太啰嗦啦，不够简洁！再选选看。';
+      }
+    });
+  });
+
+  /* ==================== 5. 第三关：范例解剖仪 + 咔哒编码打标机 ==================== */
+  const ANATOMY_SAMPLES = [
+    { segs: ['08', '3', 'E', '2', '01'], human: '8 幢 3 楼东侧 · 第 1 盏电灯', notes: [
+      '第 1–2 位【幢号】：08 表示 8 幢。不足两位前面补 0，保证全校不同楼幢编码长度统一。',
+      '第 3 位【楼层】：3 表示 3 楼。教学楼通常 1～6 层，1 位数字刚刚好。',
+      '第 4 位【方位】：E 表示东侧（East），西侧可用 W（West），区分同楼层不同教室。',
+      '第 5 位【物品类别】：事先约定 1 表示课桌、2 表示电灯、3 表示椅子，这里 2 就是电灯。',
+      '第 6–7 位【物品序号】：01 表示第 1 件物品，最多可编到 99 件，一物一码绝不重复。'
+    ]},
+    { segs: ['08', '3', 'E', '1', '15'], human: '8 幢 3 楼东侧 · 第 15 张课桌', notes: [
+      '第 1–2 位【幢号】：08 表示 8 幢教学楼。',
+      '第 3 位【楼层】：3 表示 3 楼。',
+      '第 4 位【方位】：E 表示东侧教室。',
+      '第 5 位【物品类别】：1 表示课桌（2 是电灯，3 是椅子）。',
+      '第 6–7 位【物品序号】：15 表示该教室里的第 15 张课桌。'
+    ]},
+    { segs: ['12', '4', 'W', '3', '08'], human: '12 幢 4 楼西侧 · 第 8 把椅子', notes: [
+      '第 1–2 位【幢号】：12 表示 12 幢，瞧！两位数和 08 一样长，整整齐齐！',
+      '第 3 位【楼层】：4 表示 4 楼。',
+      '第 4 位【方位】：W 表示西侧（West）。',
+      '第 5 位【物品类别】：3 表示椅子。',
+      '第 6–7 位【物品序号】：08 表示第 8 把椅子（补 0 保持两位）。'
+    ]}
+  ];
+  let curAnatomyIdx = 0;
+  let curSegIdx = 0;
+
+  function renderAnatomy() {
+    const sample = ANATOMY_SAMPLES[curAnatomyIdx];
+    sample.segs.forEach((val, idx) => {
+      document.getElementById('an-' + idx).textContent = val;
+    });
+    document.querySelectorAll('#anatomyBlocks .seg-block').forEach((b, idx) => {
+      b.classList.toggle('selected', idx === curSegIdx);
+    });
+    document.getElementById('anatomyExplain').innerHTML =
+      `<strong>${sample.notes[curSegIdx]}</strong> 整串编码读作：<strong>${sample.human}</strong>。`;
+  }
+
+  document.querySelectorAll('#anatomyBlocks .seg-block').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SFX.tap();
+      curSegIdx = Number(btn.dataset.seg);
+      renderAnatomy();
+    });
+  });
+
+  document.getElementById('btnRandomAnatomy').addEventListener('click', () => {
+    SFX.scan();
+    curAnatomyIdx = (curAnatomyIdx + 1) % ANATOMY_SAMPLES.length;
+    renderAnatomy();
+  });
+
+  /* 打标机初始化 */
+  const dlBldg = document.getElementById('dlBldg');
+  const dlFloor = document.getElementById('dlFloor');
+  const dlDir = document.getElementById('dlDir');
+  const dlCat = document.getElementById('dlCat');
+  const dlSeq = document.getElementById('dlSeq');
+  const codeInput = document.getElementById('codeLedInput');
+
+  for (let i = 1; i <= 15; i++) {
+    const v = String(i).padStart(2, '0');
+    dlBldg.insertAdjacentHTML('beforeend', `<option value="${v}">${v}·${i}幢</option>`);
+  }
+  for (let i = 1; i <= 6; i++) {
+    dlFloor.insertAdjacentHTML('beforeend', `<option value="${i}">${i}·${i}楼</option>`);
+  }
+  for (let i = 1; i <= 40; i++) {
+    const v = String(i).padStart(2, '0');
+    dlSeq.insertAdjacentHTML('beforeend', `<option value="${v}">${v}·${i}号</option>`);
+  }
+  dlBldg.value = '08';
+  dlFloor.value = '3';
+  dlDir.value = 'E';
+  dlCat.value = '2';
+  dlSeq.value = '01';
+
+  const ORDERS = [
+    { id: 0, name: '🪑 课桌贴标', desc: '8 幢 3 楼东侧 · 第 1 张课桌', target: '083E101', parts: ['08', '3', 'E', '1', '01'] },
+    { id: 1, name: '💡 电灯贴标', desc: '8 幢 3 楼东侧 · 第 3 盏电灯', target: '083E203', parts: ['08', '3', 'E', '2', '03'] },
+    { id: 2, name: '💺 椅子贴标', desc: '8 幢 3 楼东侧 · 第 5 把椅子', target: '083E305', parts: ['08', '3', 'E', '3', '05'] },
+    { id: 3, name: '🌟 进阶工单', desc: '12 幢 4 楼西侧(W) · 第 18 张课桌', target: '124W118', parts: ['12', '4', 'W', '1', '18'] }
+  ];
+  let curOrderIdx = 0;
+  const printedOrders = {};
+
+  function syncDialsToInput() {
+    codeInput.value = dlBldg.value + dlFloor.value + dlDir.value + dlCat.value + dlSeq.value;
+  }
+  [dlBldg, dlFloor, dlDir, dlCat, dlSeq].forEach(sel => {
+    sel.addEventListener('change', () => { SFX.tap(); syncDialsToInput(); });
+  });
+
+  codeInput.addEventListener('input', () => {
+    const v = codeInput.value.toUpperCase().trim();
+    if (v.length === 7) {
+      if ([...dlBldg.options].some(o => o.value === v.slice(0, 2))) dlBldg.value = v.slice(0, 2);
+      if ([...dlFloor.options].some(o => o.value === v.slice(2, 3))) dlFloor.value = v.slice(2, 3);
+      if ([...dlDir.options].some(o => o.value === v.slice(3, 4))) dlDir.value = v.slice(3, 4);
+      if ([...dlCat.options].some(o => o.value === v.slice(4, 5))) dlCat.value = v.slice(4, 5);
+      if ([...dlSeq.options].some(o => o.value === v.slice(5, 7))) dlSeq.value = v.slice(5, 7);
+    }
+  });
+
+  function renderOrderTabs() {
+    const box = document.getElementById('orderTabs');
+    box.innerHTML = ORDERS.map((o, i) => {
+      const done = Boolean(printedOrders[o.id]);
+      return `<button class="order-card-btn ${i === curOrderIdx ? 'on' : ''} ${done ? 'printed' : ''}" type="button" data-ord="${i}">
+        <div class="oc-title"><span>${o.name}</span><span>${done ? '✅ ' + o.target : '待打标'}</span></div>
+        <div class="oc-desc">${o.desc}</div>
+      </button>`;
+    }).join('');
+    box.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.tap();
+        curOrderIdx = Number(b.dataset.ord);
+        document.getElementById('curOrderPrompt').textContent = '当前待贴标物品：' + ORDERS[curOrderIdx].desc;
+        renderOrderTabs();
+      });
+    });
+    document.getElementById('curOrderPrompt').textContent = '当前待贴标物品：' + ORDERS[curOrderIdx].desc;
+  }
+  renderOrderTabs();
+
+  document.getElementById('btnPrintLabel').addEventListener('click', () => {
+    const ord = ORDERS[curOrderIdx];
+    const typed = codeInput.value.toUpperCase().trim();
+    const fb = document.getElementById('labelFeedback');
+
+    if (typed === ord.target) {
+      SFX.ok();
+      printedOrders[ord.id] = true;
+      document.getElementById('stickerCodeText').textContent = typed;
+      document.getElementById('stickerHumanText').textContent = '已贴标：' + ord.desc + '（7 位规范码）';
+      const doneCnt = Object.keys(printedOrders).length;
+      renderOrderTabs();
+      if (doneCnt === ORDERS.length) {
+        fb.className = 'notice-box ok';
+        fb.innerHTML = '🎉 4 张资产编码标签全部打印正确！长度统一 7 位、类别分明、绝不重复，荣获【规则制订章】！';
+        awardStamp(3);
+      } else {
+        fb.className = 'notice-box ok';
+        fb.innerHTML = `✅ 标签 <strong>${typed}</strong> 打印成功！已贴 <strong>${doneCnt} / 4</strong> 件，自动为你切到下一件待贴标物品。`;
+        const nextIdx = ORDERS.findIndex(o => !printedOrders[o.id]);
+        if (nextIdx !== -1) {
+          curOrderIdx = nextIdx;
+          renderOrderTabs();
+        }
+      }
+    } else {
+      SFX.bad();
+      let reason = '';
+      if (typed.length !== 7) {
+        reason = `编码位数是 ${typed.length} 位，但规则要求统一 <strong>7 位</strong>（幢号和序号不足两位记得补 0 哦）。`;
+      } else if (typed.slice(0, 2) !== ord.parts[0]) {
+        reason = `第 1–2 位幢号不对哦，这件物品在 <strong>${ord.parts[0]} 幢</strong>。`;
+      } else if (typed.slice(2, 3) !== ord.parts[1]) {
+        reason = `第 3 位楼层不对哦，应该填 <strong>${ord.parts[1]} 楼</strong>。`;
+      } else if (typed.slice(3, 4) !== ord.parts[2]) {
+        reason = `第 4 位方位不对哦，东侧是 E、西侧是 W，这里应填 <strong>${ord.parts[2]}</strong>。`;
+      } else if (typed.slice(4, 5) !== ord.parts[3]) {
+        reason = `第 5 位类别码选错啦（1 课桌 · 2 电灯 · 3 椅子），这里应填 <strong>${ord.parts[3]}</strong>。`;
+      } else {
+        reason = `第 6–7 位物品序号不对哦，这件是第 <strong>${ord.parts[4]}</strong> 件。`;
+      }
+      fb.className = 'notice-box bad';
+      fb.innerHTML = '🔧 打标机检出小偏差：' + reason;
+    }
+  });
+
+  /* ==================== 6. 第四关：极速解码王 + 场景派单员 ==================== */
+  const DECODE_ROUNDS = [
+    {
+      chaos: true,
+      tag: '第 1 轮（共 4 轮）：体验模糊混乱编码',
+      code: '3楼灯2',
+      hint: '有人偷懒没按规则写，只写了「3楼灯2」……试着点一个看看？',
+      items: [
+        { label: '💡 6 幢 3 楼东侧 · 第 2 盏电灯', loc: '6 幢 3 楼东', ok: false },
+        { label: '💡 8 幢 3 楼西侧 · 第 2 盏电灯', loc: '8 幢 3 楼西', ok: false },
+        { label: '💡 8 幢 3 楼东侧 · 第 2 盏电灯', loc: '8 幢 3 楼东', ok: true }
+      ]
+    },
+    {
+      chaos: false,
+      tag: '第 2 轮（共 4 轮）：切换 7 位规范编码！计时开始',
+      code: '083E204',
+      hint: '按规则拆读：08 幢 · 3 楼 · E 东侧 · 2 类(1桌/2灯/3椅) · 04 号',
+      items: [
+        { label: '🪑 8 幢 3 楼东侧 · 第 4 张课桌', sub: '类别是课桌', ok: false },
+        { label: '💡 8 幢 3 楼东侧 · 第 4 盏电灯', sub: '8幢3楼东·电灯·第4件', ok: true },
+        { label: '💡 8 幢 3 楼西侧 · 第 4 盏电灯', sub: '方位是西侧', ok: false },
+        { label: '💺 8 幢 3 楼东侧 · 第 4 把椅子', sub: '类别是椅子', ok: false },
+        { label: '💡 10 幢 3 楼东侧 · 第 4 盏电灯', sub: '10幢教学楼', ok: false },
+        { label: '💡 8 幢 2 楼东侧 · 第 4 盏电灯', sub: '2楼教室', ok: false }
+      ]
+    },
+    {
+      chaos: false,
+      tag: '第 3 轮（共 4 轮）：规范编码极速连击',
+      code: '082W109',
+      hint: '注意看第 4 位方位 W（西侧）和第 5 位类别 1（课桌）！',
+      items: [
+        { label: '🪑 8 幢 2 楼东侧 · 第 9 张课桌', sub: '东侧教室', ok: false },
+        { label: '💡 8 幢 2 楼西侧 · 第 9 盏电灯', sub: '电灯类别', ok: false },
+        { label: '🪑 8 幢 2 楼西侧 · 第 9 张课桌', sub: '8幢2楼西·课桌·第9件', ok: true },
+        { label: '💺 8 幢 2 楼西侧 · 第 9 把椅子', sub: '椅子类别', ok: false },
+        { label: '🪑 8 幢 3 楼西侧 · 第 9 张课桌', sub: '3楼教室', ok: false },
+        { label: '🪑 12 幢 2 楼西侧 · 第 9 张课桌', sub: '12幢教学楼', ok: false }
+      ]
+    },
+    {
+      chaos: false,
+      tag: '第 4 轮（共 4 轮）：最后一单冲刺！',
+      code: '104E315',
+      hint: '10 幢 · 4 楼 · 东侧 · 3 类（椅子）· 第 15 件',
+      items: [
+        { label: '💺 10 幢 4 楼东侧 · 第 15 把椅子', sub: '10幢4楼东·椅子·第15件', ok: true },
+        { label: '🪑 10 幢 4 楼东侧 · 第 15 张课桌', sub: '课桌类别', ok: false },
+        { label: '💺 1 幢 4 楼东侧 · 第 15 把椅子', sub: '1幢教学楼', ok: false },
+        { label: '💺 10 幢 4 楼西侧 · 第 15 把椅子', sub: '西侧教室', ok: false },
+        { label: '💡 10 幢 4 楼东侧 · 第 15 盏电灯', sub: '电灯类别', ok: false },
+        { label: '💺 10 幢 2 楼东侧 · 第 15 把椅子', sub: '2楼教室', ok: false }
+      ]
+    }
+  ];
+
+  let decIdx = 0;
+  let decStartAt = performance.now();
+  const cleanTimes = [];
+  let decodeGameDone = false;
+  let sceneGameDone = false;
+
+  setInterval(() => {
+    if (state.curStage === 4 && !decodeGameDone) {
+      const sec = ((performance.now() - decStartAt) / 1000).toFixed(1);
+      document.getElementById('decodeTimer').textContent = sec + ' 秒';
+    }
+  }, 150);
+
+  function checkStage4Complete() {
+    if (decodeGameDone && sceneGameDone) {
+      awardStamp(4);
+    }
+  }
+
+  function renderDecodeRound() {
+    const r = DECODE_ROUNDS[decIdx];
+    decStartAt = performance.now();
+    document.getElementById('decodeRoundTag').textContent = r.tag;
+    document.getElementById('incomingCodeBox').textContent = r.code;
+    document.getElementById('dispatchHint').textContent = r.hint;
+    const grid = document.getElementById('suspectGrid');
+    grid.innerHTML = r.items.map((it, idx) => `
+      <button class="item-target-btn" type="button" data-idx="${idx}">
+        <div style="font-weight:600;font-size:0.95rem">${it.label}</div>
+        <div style="font-size:0.8rem;color:var(--ink-soft);margin-top:3px">${it.sub || it.loc || ''}</div>
+      </button>
+    `).join('');
+
+    grid.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = r.items[Number(btn.dataset.idx)];
+        const fb = document.getElementById('decodeFeedback');
+        if (r.chaos) {
+          SFX.bad();
+          btn.classList.add('miss');
+          fb.className = 'notice-box warn';
+          fb.innerHTML = '😅 瞧！「<strong>3楼灯2</strong>」缺了幢号和方位，3 间教室都有第 2 盏灯，谁也没法一次找准！<strong>现在为你切换到 7 位规范编码，感受一下差别吧 →</strong>';
+          setTimeout(() => {
+            decIdx = 1;
+            renderDecodeRound();
+          }, 1500);
+          return;
+        }
+        if (it.ok) {
+          SFX.ok();
+          btn.classList.add('hit');
+          const cost = (performance.now() - decStartAt) / 1000;
+          cleanTimes.push(Math.min(cost, 15));
+          if (decIdx < DECODE_ROUNDS.length - 1) {
+            fb.className = 'notice-box ok';
+            fb.innerHTML = `⚡ 精准命中！仅用 <strong>${cost.toFixed(1)} 秒</strong> 就读懂了 <code>${r.code}</code>！下一单来啦……`;
+            setTimeout(() => {
+              decIdx++;
+              renderDecodeRound();
+            }, 750);
+          } else {
+            decodeGameDone = true;
+            const avg = (cleanTimes.reduce((a, b) => a + b, 0) / cleanTimes.length).toFixed(1);
+            fb.className = 'notice-box ok';
+            fb.innerHTML = `🎉 报修解码实测满分通关！规范编码平均每单仅用 <strong>${avg} 秒</strong>，完全符合「快速读懂、准确解码、传递高效」！`;
+            document.getElementById('cleanAvgTime').textContent = `均 ${avg} 秒 · 100%准`;
+            document.getElementById('compareChartBox').hidden = false;
+            checkStage4Complete();
+          }
+        } else {
+          SFX.bad();
+          btn.classList.add('miss');
+          fb.className = 'notice-box bad';
+          fb.innerHTML = `再仔细核对一下 <code>${r.code}</code> 的每一段：1-2位幢号、3位楼层、4位方位(E东/W西)、5位类别(1桌/2灯/3椅)、6-7位序号！`;
+        }
+      });
+    });
+  }
+  renderDecodeRound();
+
+  /* 场景派单员（课件第 8 页） */
+  const SCENES = [
+    { id: 0, title: '🏟️ 运动会百米大操场', desc: '起点发令老师要向 150 米外的终点裁判传信号（远距离、开阔场地）', ans: 'flag' },
+    { id: 1, title: '🔦 夜间静音救援演练', desc: '光线昏暗看不清手势，又不能大声喊叫（不能说话、光线差）', ans: 'morse' },
+    { id: 2, title: '📦 校医室药品与物资柜', desc: '要把外用药、内服药、消毒品一眼区分开（物品分类、快速标识）', ans: 'color' },
+    { id: 3, title: '🤫 教室前排面对面提醒', desc: '上课讨论时，组长向对面同桌悄悄示意「OK 搞定」（面对面、人数少）', ans: 'gesture' }
+  ];
+  const SCENE_OPTS = [
+    { k: 'gesture', label: '✋ 手势编码' },
+    { k: 'flag', label: '🚩 旗语编码' },
+    { k: 'color', label: '🎨 颜色编码' },
+    { k: 'morse', label: '📻 摩尔斯码' }
+  ];
+  const sceneSolved = {};
+
+  const sGrid = document.getElementById('sceneGrid');
+  sGrid.innerHTML = SCENES.map(sc => `
+    <div class="scene-card" id="sc-card-${sc.id}">
+      <div style="font-weight:600;font-size:0.98rem">${sc.title}</div>
+      <div style="font-size:0.86rem;color:var(--ink-soft);margin:3px 0 8px">${sc.desc}</div>
+      <div class="opt-row">
+        ${SCENE_OPTS.map(o => `<button class="opt-btn" type="button" data-sc="${sc.id}" data-pick="${o.k}">${o.label}</button>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  sGrid.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sc = SCENES[Number(btn.dataset.sc)];
+      const card = document.getElementById('sc-card-' + sc.id);
+      card.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('wrong'));
+      if (btn.dataset.pick === sc.ans) {
+        SFX.ok();
+        sceneSolved[sc.id] = true;
+        card.classList.add('matched');
+        card.querySelectorAll('.opt-btn').forEach(b => b.classList.toggle('correct', b === btn));
+      } else {
+        SFX.bad();
+        btn.classList.add('wrong');
+      }
+      const cnt = Object.keys(sceneSolved).length;
+      const st = document.getElementById('sceneStatus');
+      if (cnt === 4) {
+        sceneGameDone = true;
+        st.className = 'notice-box ok';
+        st.innerHTML = decodeGameDone
+          ? '🎉 场景派单与报修解码全部通关！成功点亮【极速解码章】！'
+          : '✅ 4 个场景全部派单正确！再完成上方「报修解码测试」就能拿章啦！';
+        checkStage4Complete();
+      } else {
+        st.innerHTML = `当前场景配对进度：<strong>${cnt} / 4</strong>。记住：远距离用旗语，光线差不能说话用摩尔斯码，分类标识用颜色，面对面用手势！`;
+      }
+    });
+  });
+
+  /* ==================== 7. 第五关：编码小医生门诊（四大常见问题与优化） ==================== */
+  const PATIENTS = [
+    {
+      id: 0,
+      name: '病例 1 · 小明的课桌码',
+      symptom: '第 1 张课桌编成 83E11（5 位），第 12 张编成 123E112（7 位）。同学读 83E11 时误以为是「83 幢楼」！',
+      badCode: '83E11  与  123E112',
+      problem: '位数长短不一',
+      fix: '统一编码长度（幢号和序号不足 2 位补 0）',
+      goodCode: '083E101  与  123E112',
+      explain: '太棒了！把 8 幢写成 08、第 1 件写成 01，所有编码统一为 7 位，再也不会读错位啦！'
+    },
+    {
+      id: 1,
+      name: '病例 2 · 小芳的电灯码',
+      symptom: '全校有 12 幢楼，小芳给教室电灯编成 3E206（3 楼东侧第 6 盏灯）。电工师傅跑到 1 幢 3 楼扑了个空！',
+      badCode: '3E206',
+      problem: '信息缺漏',
+      fix: '补充相应信息段（在前面补上 2 位幢号 08）',
+      goodCode: '083E206',
+      explain: '精准施治！补上缺失的「08 幢号」段，电工师傅直接就能找到 8 幢 3 楼东侧第 6 盏灯！'
+    },
+    {
+      id: 2,
+      name: '病例 3 · 小强的椅子码',
+      symptom: '小强给教室里 40 把椅子全都贴上了 083E3。结果一把椅子松了，谁也说不清是哪一把！',
+      badCode: '083E3 、 083E3 、 083E3 …',
+      problem: '容易重复混淆',
+      fix: '增加序号加以区分（末尾加 01～40 两位序号）',
+      goodCode: '083E301 ～ 083E340',
+      explain: '药到病除！加上两位物品序号，40 把椅子一物一码，彻底满足「编码唯一性」！'
+    },
+    {
+      id: 3,
+      name: '病例 4 · 小刚的超长码',
+      symptom: '小刚设计的课桌编码足足 38 位，标签纸都印不下，同桌抄写测试时抄错了好几个字母！',
+      badCode: 'ZJS-XXPRIMARY-BLDG08-FLR03-EAST-DESK01',
+      problem: '不够简洁',
+      fix: '压缩多余位数（去掉校内固定校名与英文全拼）',
+      goodCode: '083E101',
+      explain: '干净利落！在同一个学校内部管理，省去大家都一样的学校前缀，压缩成 7 位既清楚又高效！'
+    }
+  ];
+
+  const ALL_PROBLEMS = ['位数长短不一', '信息缺漏', '容易重复混淆', '不够简洁'];
+  const ALL_FIXES = [
+    '统一编码长度（幢号和序号不足 2 位补 0）',
+    '补充相应信息段（在前面补上 2 位幢号 08）',
+    '增加序号加以区分（末尾加 01～40 两位序号）',
+    '压缩多余位数（去掉校内固定校名与英文全拼）'
+  ];
+
+  let curPatIdx = 0;
+  const patStep = { 0: 0, 1: 0, 2: 0, 3: 0 }; // 0=待选病因, 1=待选处方, 2=已治愈
+
+  function renderClinic() {
+    const tabs = document.getElementById('patientTabs');
+    tabs.innerHTML = PATIENTS.map((p, i) => {
+      const cured = patStep[p.id] === 2;
+      return `<button class="patient-btn ${i === curPatIdx ? 'on' : ''} ${cured ? 'cured' : ''}" type="button" data-pat="${i}">
+        <div style="font-weight:600;font-size:0.9rem">${p.name}</div>
+        <div style="font-size:0.78rem;color:var(--ink-soft);margin-top:2px">${cured ? '✅ 已治愈复测通过' : '🩺 待诊断'}</div>
+      </button>`;
+    }).join('');
+    tabs.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.tap();
+        curPatIdx = Number(b.dataset.pat);
+        renderClinic();
+      });
+    });
+
+    const p = PATIENTS[curPatIdx];
+    const st = patStep[p.id];
+    const chart = document.getElementById('clinicChart');
+    chart.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="font-weight:600;font-size:1.08rem">📋 ${p.name}</div>
+        <span style="font-size:0.82rem;padding:2px 10px;border-radius:999px;background:${st === 2 ? 'var(--ok-bg)' : 'var(--bad-bg)'};color:${st === 2 ? 'var(--ok)' : 'var(--bad)'};font-weight:600">
+          ${st === 2 ? '✅ 已优化并通过复测' : '⚠️ 传递测试出错'}
+        </span>
+      </div>
+      <p style="margin:6px 0 8px;color:var(--ink-soft);font-size:0.93rem"><strong>测试故障现场：</strong>${p.symptom}</p>
+      <div>问题编码样本：<span class="bad-code-sample">${p.badCode}</span></div>
+
+      <div style="margin-top:12px">
+        <div style="font-weight:600;font-size:0.93rem">第一步 · 用听诊器找出【常见问题】：</div>
+        <div class="opt-row" id="probOpts">
+          ${ALL_PROBLEMS.map(pr => `<button class="opt-btn ${st >= 1 && pr === p.problem ? 'correct' : ''}" type="button" data-prob="${pr}">${pr}</button>`).join('')}
+        </div>
+      </div>
+
+      <div style="margin-top:12px;${st >= 1 ? '' : 'opacity:0.45;pointer-events:none'}">
+        <div style="font-weight:600;font-size:0.93rem">第二步 · 开出对应的【优化处方】：</div>
+        <div class="opt-row" id="fixOpts">
+          ${ALL_FIXES.map(fx => `<button class="opt-btn ${st === 2 && fx === p.fix ? 'correct' : ''}" type="button" data-fix="${fx}">${fx}</button>`).join('')}
+        </div>
+      </div>
+
+      ${st === 2 ? `
+        <div class="notice-box ok" style="margin-top:14px">
+          <div><strong>🎉 优化后新编码：</strong> <span class="good-code-sample">${p.goodCode}</span></div>
+          <div style="margin-top:6px">${p.explain}</div>
+        </div>
+      ` : `<div class="notice-box" id="patFeedback" style="margin-top:14px">${st === 0 ? '请先在第一步点选正确的病因。' : '病因找准啦！现在请在第二步选择对症的优化调整办法。'}</div>`}
+    `;
+
+    chart.querySelectorAll('#probOpts .opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (patStep[p.id] >= 1) return;
+        if (btn.dataset.prob === p.problem) {
+          SFX.ok();
+          patStep[p.id] = 1;
+          renderClinic();
+        } else {
+          SFX.bad();
+          btn.classList.add('wrong');
+          document.getElementById('patFeedback').className = 'notice-box bad';
+          document.getElementById('patFeedback').textContent = '再仔细看看故障描述，这属于哪一种问题呢？';
+        }
+      });
+    });
+
+    chart.querySelectorAll('#fixOpts .opt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (patStep[p.id] !== 1) return;
+        if (btn.dataset.fix === p.fix) {
+          SFX.ok();
+          patStep[p.id] = 2;
+          renderClinic();
+          const curedCnt = Object.values(patStep).filter(v => v === 2).length;
+          const sumBox = document.getElementById('clinicSummary');
+          if (curedCnt === 4) {
+            sumBox.className = 'notice-box ok';
+            sumBox.innerHTML = '🎉 4 位同学的问题编码全部治愈复测通过！你已彻底掌握编码优化方法，荣获【优化名医章】！';
+            awardStamp(5);
+          } else {
+            sumBox.innerHTML = `门诊进度：已治愈 <strong>${curedCnt} / 4</strong> 份问题编码方案。点上方标签继续看下一位同学吧！`;
+          }
+        } else {
+          SFX.bad();
+          btn.classList.add('wrong');
+          document.getElementById('patFeedback').className = 'notice-box bad';
+          document.getElementById('patFeedback').textContent = '这个处方不对症哦！针对刚才查出的病因，应该怎么调整规则？';
+        }
+      });
+    });
+  }
+  renderClinic();
+
+  /* ==================== 8. 第六关：小小编码设计师工坊 & 机房同桌互测 ==================== */
+  const DOMAINS = [
+    {
+      key: 'school', name: '🏫 教学楼教室', zoneLabel: '幢',
+      zones: [['08', 'A', '8幢'], ['12', 'B', '12幢']],
+      cats: [['1', 'Z', '课桌'], ['2', 'D', '电灯'], ['3', 'Y', '椅子'], ['4', 'N', '电脑']]
+    },
+    {
+      key: 'lib', name: '📚 阳光图书馆', zoneLabel: '馆区',
+      zones: [['01', 'A', '一阅览室'], ['02', 'B', '二阅览室']],
+      cats: [['1', 'K', '科普书'], ['2', 'G', '故事书'], ['3', 'H', '绘本书'], ['4', 'Z', '杂志']]
+    },
+    {
+      key: 'lab', name: '🔬 科学实验室', zoneLabel: '实验楼',
+      zones: [['03', 'A', '3幢实验楼'], ['05', 'B', '5幢创客楼']],
+      cats: [['1', 'X', '显微镜'], ['2', 'Q', '地球仪'], ['3', 'J', '机器人盒'], ['4', 'L', '量筒']]
+    },
+    {
+      key: 'gym', name: '🏀 体育器材室', zoneLabel: '场馆',
+      zones: [['01', 'A', '室内球馆'], ['02', 'B', '操场器材库']],
+      cats: [['1', 'L', '篮球'], ['2', 'T', '跳绳'], ['3', 'Y', '羽毛球拍'], ['4', 'Z', '足球']]
+    }
+  ];
+
+  const DIRS = [
+    { ew: 'E', num: '1', cn: '东侧' },
+    { ew: 'W', num: '2', cn: '西侧' },
+    { ew: 'S', num: '3', cn: '南侧' },
+    { ew: 'N', num: '4', cn: '北侧' }
+  ];
+
+  let ruleCfg = {
+    domIdx: 0,
+    zone: 'num2',   // num2 | let1 | none
+    floor: 'num1',  // num1 | none
+    dir: 'ew',      // ew | num | none
+    cat: 'num1',    // num1 | let1 | none
+    seq: 'pad2',    // pad2 | raw | pad4 | none
+    sep: 'none'     // none | dash
+  };
+
+  /* 6位无歧义短密令编解码（不含 0/O/1/I） */
+  const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  function encodePeerToken(cfg) {
+    const zMap = ['num2', 'let1', 'none'].indexOf(cfg.zone);
+    const fMap = ['num1', 'none'].indexOf(cfg.floor);
+    const dMap = ['ew', 'num', 'none'].indexOf(cfg.dir);
+    const cMap = ['num1', 'let1', 'none'].indexOf(cfg.cat);
+    const sMap = ['pad2', 'raw', 'pad4', 'none'].indexOf(cfg.seq);
+    const pMap = ['none', 'dash'].indexOf(cfg.sep);
+    const val = (cfg.domIdx & 3)
+      | ((zMap & 3) << 2)
+      | ((fMap & 1) << 4)
+      | ((dMap & 3) << 5)
+      | ((cMap & 3) << 7)
+      | ((sMap & 3) << 9)
+      | ((pMap & 1) << 11);
+    const c0 = ALPHABET[val & 31];
+    const c1 = ALPHABET[(val >> 5) & 31];
+    const c2 = ALPHABET[(val >> 10) & 31];
+    const chk = ALPHABET[(val * 7 + 13) & 31];
+    return `KD-${c0}${c1}${c2}${chk}`;
+  }
+
+  function decodePeerToken(str) {
+    const clean = (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^KD/, '');
+    if (clean.length !== 4) return null;
+    const idx = [...clean].map(ch => ALPHABET.indexOf(ch));
+    if (idx.some(i => i < 0)) return null;
+    const val = idx[0] | (idx[1] << 5) | (idx[2] << 10);
+    if (((val * 7 + 13) & 31) !== idx[3]) return null;
+    const zArr = ['num2', 'let1', 'none'];
+    const fArr = ['num1', 'none'];
+    const dArr = ['ew', 'num', 'none'];
+    const cArr = ['num1', 'let1', 'none'];
+    const sArr = ['pad2', 'raw', 'pad4', 'none'];
+    const pArr = ['none', 'dash'];
+    const cfg = {
+      domIdx: val & 3,
+      zone: zArr[(val >> 2) & 3],
+      floor: fArr[(val >> 4) & 1],
+      dir: dArr[(val >> 5) & 3],
+      cat: cArr[(val >> 7) & 3],
+      seq: sArr[(val >> 9) & 3],
+      sep: pArr[(val >> 11) & 1]
+    };
+    if (!cfg.zone || !cfg.dir || !cfg.cat) return null;
+    return cfg;
+  }
+
+  function generateItemCode(cfg, itemSpec) {
+    const dom = DOMAINS[cfg.domIdx];
+    const zInfo = dom.zones[itemSpec.zIdx];
+    const dInfo = DIRS[itemSpec.dIdx];
+    const cInfo = dom.cats[itemSpec.cIdx];
+
+    const locParts = [];
+    if (cfg.zone === 'num2') locParts.push(zInfo[0]);
+    if (cfg.zone === 'let1') locParts.push(zInfo[1]);
+    if (cfg.floor === 'num1') locParts.push(String(itemSpec.floor));
+    if (cfg.dir === 'ew') locParts.push(dInfo.ew);
+    if (cfg.dir === 'num') locParts.push(dInfo.num);
+
+    const catPart = cfg.cat === 'num1' ? cInfo[0] : (cfg.cat === 'let1' ? cInfo[1] : '');
+    let seqPart = '';
+    if (cfg.seq === 'pad2') seqPart = String(itemSpec.seq).padStart(2, '0');
+    if (cfg.seq === 'raw') seqPart = String(itemSpec.seq);
+    if (cfg.seq === 'pad4') seqPart = String(itemSpec.seq).padStart(4, '0');
+
+    const groups = [];
+    if (locParts.length) groups.push(locParts.join(''));
+    if (catPart || seqPart) groups.push(catPart + seqPart);
+    const code = groups.join(cfg.sep === 'dash' ? '-' : '');
+    const human = `${zInfo[2]}${itemSpec.floor}层${dInfo.cn} · 第 ${itemSpec.seq} 件${cInfo[2]}`;
+    return { code: code || '（空规则）', human };
+  }
+
+  function describeRule(cfg) {
+    const dom = DOMAINS[cfg.domIdx];
+    const segs = [];
+    if (cfg.zone === 'num2') segs.push(`场馆(${dom.zones.map(z => z[0] + '=' + z[2]).join(' / ')})`);
+    if (cfg.zone === 'let1') segs.push(`场馆(${dom.zones.map(z => z[1] + '=' + z[2]).join(' / ')})`);
+    if (cfg.floor === 'num1') segs.push('层号(数字几层)');
+    if (cfg.dir === 'ew') segs.push('方位(E东/W西/S南/N北)');
+    if (cfg.dir === 'num') segs.push('方位(1东/2西/3南/4北)');
+    if (cfg.cat === 'num1') segs.push(`类别(${dom.cats.map(c => c[0] + '=' + c[2]).join(' · ')})`);
+    if (cfg.cat === 'let1') segs.push(`类别(${dom.cats.map(c => c[1] + '=' + c[2]).join(' · ')})`);
+    if (cfg.seq === 'pad2') segs.push('序号(2位补零)');
+    if (cfg.seq === 'raw') segs.push('序号(不补零)');
+    if (cfg.seq === 'pad4') segs.push('序号(4位数字)');
+    return segs.join(cfg.sep === 'dash' ? ' - ' : ' + ');
+  }
+
+  function evaluateRuleHealth(cfg) {
+    const hasPos = cfg.zone !== 'none' && (cfg.floor !== 'none' || cfg.dir !== 'none');
+    const hasUnique = cfg.cat !== 'none' && cfg.seq !== 'none';
+    const isUniform = cfg.seq !== 'raw';
+    const isConcise = cfg.seq !== 'pad4';
+    return {
+      hasPos,
+      hasUnique,
+      isUniform,
+      isConcise,
+      allGood: hasPos && hasUnique && isUniform && isConcise
+    };
+  }
+
+  function renderBuilder() {
+    const dBox = document.getElementById('domainBtns');
+    dBox.innerHTML = DOMAINS.map((d, i) =>
+      `<button class="btn-soft ${i === ruleCfg.domIdx ? 'on' : ''}" type="button" data-dom="${i}">${d.name}</button>`
+    ).join('');
+    dBox.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.tap();
+        ruleCfg.domIdx = Number(b.dataset.dom);
+        renderBuilder();
+      });
+    });
+
+    document.querySelectorAll('[data-rule]').forEach(row => {
+      const key = row.dataset.rule;
+      row.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('on', b.dataset.val === ruleCfg[key]);
+      });
+    });
+
+    const h = evaluateRuleHealth(ruleCfg);
+    document.getElementById('healthMeters').innerHTML = `
+      <div class="meter-pill ${h.hasUnique ? 'pass' : 'fail'}">${h.hasUnique ? '🟢' : '🔴'} 唯一性：${h.hasUnique ? '类别+序号齐全' : '缺类别或序号'}</div>
+      <div class="meter-pill ${h.hasPos ? 'pass' : 'fail'}">${h.hasPos ? '🟢' : '🔴'} 位置段：${h.hasPos ? '场馆与楼层清楚' : '位置信息缺漏'}</div>
+      <div class="meter-pill ${h.isUniform ? 'pass' : 'warn'}">${h.isUniform ? '🟢' : '🟡'} 统一长度：${h.isUniform ? '位数整齐固定' : '不补零长短不一'}</div>
+      <div class="meter-pill ${h.isConcise ? 'pass' : 'warn'}">${h.isConcise ? '🟢' : '🟡'} 简洁度：${h.isConcise ? '长度精炼好传' : '4位序号偏长'}</div>
+    `;
+
+    const diag = document.getElementById('builderDiagnosis');
+    if (h.allGood) {
+      diag.className = 'notice-box ok';
+      diag.innerHTML = `✅ <strong>四项指标全部合格！</strong> 规则结构：${describeRule(ruleCfg)}。快点下方「出题考同桌」做传递测试吧！`;
+    } else {
+      diag.className = 'notice-box bad';
+      const tips = [];
+      if (!h.hasUnique) tips.push('补充「物品类别」和「物品序号」保证一物一码');
+      if (!h.hasPos) tips.push('补充「场馆」和「楼层/方位」防止跨教室混淆');
+      if (!h.isUniform) tips.push('把序号改成「2 位补零」统一长度');
+      if (!h.isConcise) tips.push('把 4 位超长序号压缩成「2 位补零」更简洁');
+      diag.innerHTML = '🩺 <strong>优化建议：</strong>请尝试 ' + tips.join('；') + '。';
+    }
+
+    const specs = [
+      { zIdx: 0, floor: 3, dIdx: 0, cIdx: 0, seq: 1 },
+      { zIdx: 0, floor: 3, dIdx: 0, cIdx: 1, seq: 6 },
+      { zIdx: 1, floor: 2, dIdx: 1, cIdx: 2, seq: 15 },
+      { zIdx: 1, floor: 4, dIdx: 2, cIdx: 3, seq: 28 }
+    ];
+    document.getElementById('builderSamples').innerHTML = specs.map(sp => {
+      const res = generateItemCode(ruleCfg, sp);
+      return `<div class="sample-tag-card">
+        <div class="sample-tag-code">${res.code}</div>
+        <div style="font-size:0.8rem;color:var(--ink-soft);margin-top:2px">${res.human}</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('myPeerToken').textContent = encodePeerToken(ruleCfg);
+  }
+
+  document.querySelectorAll('[data-rule]').forEach(row => {
+    const key = row.dataset.rule;
+    row.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.tap();
+        ruleCfg[key] = btn.dataset.val;
+        renderBuilder();
+      });
+    });
+  });
+  renderBuilder();
+
+  /* 同桌解码擂台（支持本机规则或加载同学的 6 位密令） */
+  function launchPeerQuiz(targetCfg, sourceLabel) {
+    const h = evaluateRuleHealth(targetCfg);
+    const body = document.getElementById('peerModalBody');
+    openModal('peerModal');
+
+    if (!h.hasUnique || !h.hasPos) {
+      body.innerHTML = `
+        <div class="notice-box bad">
+          <strong>⚠️ 传递测试警报（${sourceLabel}）：</strong><br>
+          这套编码方案缺少关键的「位置段」或「类别/序号段」，同桌拿到编码后会出现<strong>多个物品重码</strong>，没法唯一确定是哪件物品！<br><br>
+          这正是传递测试的价值——快回去把红灯项优化成绿灯再来测一次吧！
+        </div>`;
+      return;
+    }
+
+    const quizSpecs = [
+      {
+        ans: { zIdx: 0, floor: 3, dIdx: 0, cIdx: 1, seq: 8 },
+        wrongs: [
+          { zIdx: 0, floor: 3, dIdx: 0, cIdx: 0, seq: 8 },
+          { zIdx: 1, floor: 3, dIdx: 1, cIdx: 1, seq: 8 },
+          { zIdx: 0, floor: 2, dIdx: 0, cIdx: 2, seq: 18 }
+        ]
+      },
+      {
+        ans: { zIdx: 1, floor: 4, dIdx: 1, cIdx: 2, seq: 12 },
+        wrongs: [
+          { zIdx: 0, floor: 4, dIdx: 1, cIdx: 2, seq: 12 },
+          { zIdx: 1, floor: 4, dIdx: 0, cIdx: 3, seq: 12 },
+          { zIdx: 1, floor: 2, dIdx: 1, cIdx: 2, seq: 2 }
+        ]
+      }
+    ];
+
+    let qStep = 0;
+    const tStart = performance.now();
+
+    function renderQuizStep() {
+      const q = quizSpecs[qStep];
+      const target = generateItemCode(targetCfg, q.ans);
+      const opts = [
+        { human: target.human, ok: true },
+        ...q.wrongs.map(w => ({ human: generateItemCode(targetCfg, w).human, ok: false }))
+      ].sort((a, b) => a.human.localeCompare(b.human, 'zh-CN'));
+
+      body.innerHTML = `
+        <div class="notice-box info" style="margin-bottom:12px">
+          <div><strong>📖 编码规则说明书（${sourceLabel}）：</strong></div>
+          <div style="margin-top:3px;font-size:0.88rem">${describeRule(targetCfg)}</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:var(--bg);border:2px solid var(--line);border-radius:16px;margin-bottom:12px">
+          <div style="font-size:0.85rem;color:var(--ink-soft)">第 ${qStep + 1} / 2 题 · 请同桌读出这串编码代表哪件物品：</div>
+          <div style="font-family:var(--font-mono);font-size:2rem;font-weight:600;color:var(--c-bldg-edge);letter-spacing:0.1em;margin-top:4px">${target.code}</div>
+        </div>
+        <div style="display:grid;gap:8px" id="peerOptList">
+          ${opts.map((o, idx) => `<button class="item-target-btn" type="button" data-ok="${o.ok ? '1' : '0'}" data-i="${idx}" style="font-weight:600">${o.human}</button>`).join('')}
+        </div>
+        <div class="notice-box" id="peerStepMsg" style="margin-top:10px">请同桌点击上方正确的那一件物品！</div>
+      `;
+
+      body.querySelectorAll('#peerOptList button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.ok === '1') {
+            SFX.ok();
+            btn.classList.add('hit');
+            if (qStep === 0) {
+              qStep = 1;
+              setTimeout(renderQuizStep, 600);
+            } else {
+              const sec = ((performance.now() - tStart) / 1000).toFixed(1);
+              state.peerTested = true;
+              saveState();
+              const resBox = document.getElementById('peerTestResult');
+              resBox.hidden = false;
+              resBox.className = 'notice-box ok';
+              resBox.innerHTML = `🎉 传递测试通过（${sourceLabel}）！2 道题全部准确解码，总耗时 <strong>${sec} 秒</strong>！现在可以在下方领取首席编码工程师证书啦。`;
+              body.innerHTML = `
+                <div class="notice-box ok" style="text-align:center;padding:20px">
+                  <div style="font-size:1.3rem;font-weight:600;margin-bottom:6px">🎉 同桌解码测试 100% 通过！</div>
+                  <div>两道神秘编码全部准确破译，总用时 <strong>${sec} 秒</strong>，证明这套编码规则清晰、唯一、好传递！</div>
+                  <button class="btn-primary" type="button" id="finishPeerQuizBtn" style="margin-top:14px">完成测试，去领荣誉证书 →</button>
+                </div>`;
+              document.getElementById('finishPeerQuizBtn').addEventListener('click', () => closeModal('peerModal'));
+            }
+          } else {
+            SFX.bad();
+            btn.classList.add('miss');
+            document.getElementById('peerStepMsg').className = 'notice-box bad';
+            document.getElementById('peerStepMsg').textContent = '差一点点！再对照上面的《规则说明书》核对一下场馆、层数和类别码。';
+          }
+        });
+      });
+    }
+    renderQuizStep();
+  }
+
+  document.getElementById('btnStartDeskTest').addEventListener('click', () => {
+    launchPeerQuiz(ruleCfg, '本机小组方案 ' + encodePeerToken(ruleCfg));
+  });
+
+  document.getElementById('btnLoadPeerCode').addEventListener('click', () => {
+    const raw = document.getElementById('peerCodeInput').value;
+    const parsed = decodePeerToken(raw);
+    const resBox = document.getElementById('peerTestResult');
+    if (!parsed) {
+      SFX.bad();
+      resBox.hidden = false;
+      resBox.className = 'notice-box bad';
+      resBox.textContent = '密令格式不对或校验未通过哦！请核对同学屏幕上的 6 位密令（例如 KD-2222）。';
+      return;
+    }
+    SFX.scan();
+    launchPeerQuiz(parsed, '同学跨机密令 ' + raw.toUpperCase().trim());
+  });
+
+  /* 荣誉证书 Canvas 绘制与 PNG 下载 */
+  const teamInput = document.getElementById('teamNameInput');
+  if (state.teamName) teamInput.value = state.teamName;
+
+  function drawCertificate(team, sampleCode, domainName, optNote) {
+    const cv = document.getElementById('certCanvas');
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+
+    // 暖色纸张底与双层边框
+    c.fillStyle = '#fffdf7';
+    c.fillRect(0, 0, 680, 420);
+    c.strokeStyle = '#e2b94c';
+    c.lineWidth = 8;
+    c.strokeRect(14, 14, 652, 392);
+    c.strokeStyle = '#1e78d6';
+    c.lineWidth = 2;
+    c.strokeRect(26, 26, 628, 368);
+
+    // 顶部绶带标题
+    c.fillStyle = '#1e78d6';
+    c.fillRect(170, 44, 340, 40);
+    c.fillStyle = '#ffffff';
+    c.font = '600 20px "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('校园首席编码工程师 · 荣誉认证', 340, 71);
+
+    // 获奖人
+    c.fillStyle = '#1d2b3a';
+    c.font = '600 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.fillText(team, 340, 128);
+
+    c.fillStyle = '#526375';
+    c.font = '400 15px "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.fillText('在《编码的规则制订与验证优化》实训中，完整经历数据准备、规则制订、传递验证与优化闭环', 340, 160);
+
+    // 方案展示框
+    c.fillStyle = '#f5efe2';
+    c.fillRect(58, 182, 564, 112);
+    c.strokeStyle = '#dfd5be';
+    c.lineWidth = 2;
+    c.strokeRect(58, 182, 564, 112);
+
+    c.textAlign = 'left';
+    c.fillStyle = '#1d2b3a';
+    c.font = '600 15px "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.fillText('管理场景：' + domainName + '    |    代表编码样张：' + sampleCode, 78, 214);
+    c.fillStyle = '#188659';
+    c.fillText('测试优化记录：' + optNote, 78, 246);
+    c.fillStyle = '#526375';
+    c.font = '500 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.fillText('黄金准则：位置 + 类别 + 序号  ·  唯一不重复  ·  长度统一简洁  ·  易于传递解码', 78, 276);
+
+    // 底部 6 枚印章徽标
+    const stamps = ['信号侦察', '数据盘点', '规则制订', '极速解码', '优化名医', '首席设计'];
+    stamps.forEach((st, idx) => {
+      const x = 92 + idx * 99;
+      const y = 345;
+      const earned = Boolean(state.stamps[idx + 1]);
+      c.beginPath();
+      c.arc(x, y, 28, 0, Math.PI * 2);
+      c.fillStyle = earned ? '#e5f7ee' : '#f3efe6';
+      c.fill();
+      c.strokeStyle = earned ? '#188659' : '#c8bba0';
+      c.lineWidth = 2.5;
+      c.stroke();
+      c.fillStyle = earned ? '#188659' : '#8d99a6';
+      c.font = '600 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+      c.textAlign = 'center';
+      c.fillText(st, x, y - 2);
+      c.fillText(earned ? '★已获' : '待集', x, y + 15);
+    });
+
+    cv.style.display = 'block';
+    document.getElementById('certPlaceholder').style.display = 'none';
+    document.getElementById('btnDownloadCert').hidden = false;
+  }
+
+  document.getElementById('btnMakeCert').addEventListener('click', () => {
+    const h = evaluateRuleHealth(ruleCfg);
+    if (!h.allGood) {
+      SFX.bad();
+      setKadaTip('先让上方「规则体检」4 盏指示灯全部变成绿灯，再生成荣誉证书哦！');
+      return;
+    }
+    const team = (teamInput.value || '').trim() || '四年级 校园编码特工组';
+    state.teamName = team;
+    saveState();
+    awardStamp(6);
+    const sample = generateItemCode(ruleCfg, { zIdx: 0, floor: 3, dIdx: 0, cIdx: 0, seq: 1 }).code;
+    const domName = DOMAINS[ruleCfg.domIdx].name.replace(/^[^\s]+\s/, '');
+    const note = document.getElementById('optNoteSelect').value;
+    drawCertificate(team, sample, domName, note);
+  });
+
+  document.getElementById('btnDownloadCert').addEventListener('click', () => {
+    SFX.tap();
+    const cv = document.getElementById('certCanvas');
+    const a = document.createElement('a');
+    a.download = (state.teamName || '校园编码工程师') + '_荣誉证书.png';
+    a.href = cv.toDataURL('image/png');
+    a.click();
+  });
+
+  /* 课后拓展：生活中的真实编码放大镜 */
+  const LIFE_CODES = {
+    stu: [
+      { seg: '2023', desc: '<strong>2023【入学年份】</strong>：表示这位同学是 2023 年秋季入学的一年级新生。' },
+      { seg: '04', desc: '<strong>04【班级号】</strong>：2 位补零数字，表示 4 班（即使全年级有 12 个班，长度也统一）。' },
+      { seg: '02', desc: '<strong>02【校区/学段码】</strong>：02 表示小学部东校区。' },
+      { seg: '18', desc: '<strong>18【班内序号】</strong>：表示班里的第 18 号同学，保证全校一人一码不重复！' }
+    ],
+    isbn: [
+      { seg: '978', desc: '<strong>978【图书专用前缀】</strong>：国际商品条形码里，978 和 979 专门分配给图书出版物。' },
+      { seg: '7', desc: '<strong>7【国家/语区码】</strong>：7 代表中国大陆出版的图书！' },
+      { seg: '5342', desc: '<strong>5342【出版社代码】</strong>：代表浙江少年儿童出版社。' },
+      { seg: '9102', desc: '<strong>9102【书名版次序号】</strong>：出版社给这本书分配的专属序号。' },
+      { seg: '9', desc: '<strong>9【校验码】</strong>：最后 1 位由前面 12 位数字通过公式算出，扫码枪扫错一位能立刻报警！' }
+    ],
+    pkg: [
+      { seg: '3', desc: '<strong>3【货架号】</strong>：快递驿站里的第 3 排大货架。' },
+      { seg: '2', desc: '<strong>2【层号】</strong>：货架从上往下数的第 2 层，不用弯腰也不用踮脚。' },
+      { seg: '4018', desc: '<strong>4018【包裹流水序号】</strong>：周四入库的第 018 件包裹，取件时一秒定位！' }
+    ]
+  };
+  let curLifeKey = 'stu';
+  let curLifeSegIdx = 0;
+
+  function renderLifeCode() {
+    const arr = LIFE_CODES[curLifeKey];
+    const row = document.getElementById('lifeSegRow');
+    row.innerHTML = arr.map((it, idx) =>
+      `<button class="life-seg ${idx === curLifeSegIdx ? 'on' : ''}" type="button" data-ls="${idx}">${it.seg}</button>`
+    ).join('');
+    row.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.tap();
+        curLifeSegIdx = Number(b.dataset.ls);
+        renderLifeCode();
+      });
+    });
+    document.getElementById('lifeSegDesc').innerHTML = arr[curLifeSegIdx].desc;
+  }
+
+  document.querySelectorAll('#lifeTypeBtns button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      SFX.tap();
+      curLifeKey = btn.dataset.life;
+      curLifeSegIdx = 0;
+      document.querySelectorAll('#lifeTypeBtns button').forEach(b => b.classList.toggle('on', b === btn));
+      renderLifeCode();
+    });
+  });
+  renderLifeCode();
+
+  /* 启动时读取 URL Hash 恢复关卡 */
+  const hashMatch = (window.location.hash || '').match(/step=([1-6])/);
+  if (hashMatch) {
+    goStage(Number(hashMatch[1]));
+  } else {
+    renderNavAndStamps();
+  }
+})();
+</script>
+</body>
+</html>
